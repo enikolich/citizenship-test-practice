@@ -82,6 +82,8 @@ input[type=text]{width:100%;min-height:48px;border-radius:12px;border:1px solid 
 .mic.on{background:var(--red);color:#fff}
 .small{font-size:14px;color:var(--mut)}
 .drive .qtext{min-height:2.5em}.dctl{margin-top:16px;flex-wrap:nowrap}.row.dctl>button{flex:1 1 0;min-height:64px;font-size:18px}.dgrade{margin-top:10px;flex-wrap:nowrap}.row.dgrade>button{flex:1 1 0}#tracks span:last-child{white-space:nowrap;display:flex;gap:10px;align-items:center}#tracks div{align-items:center;gap:10px}
+.sh{display:none}@media(max-width:400px){.lg{display:none}.sh{display:inline}nav{gap:2px}nav a{padding:10px 4px;font-size:13px}}
+#tracks div{gap:8px}#tracks span:first-child{flex:1}
 .conf{display:none;margin-top:10px}.conf.show{display:flex}
 kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:2px 4px}
 @media(max-width:520px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:22px}.card{padding:16px}nav a{padding:10px 6px;font-size:13px}}
@@ -95,9 +97,9 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
     <div class="count"><b id="days">–</b><span id="daysLbl">days until Jan 21</span></div>
   </div>
   <nav>
-    <a href="#study" data-t="study">Flashcards</a>
-    <a href="#test" data-t="test">Interview</a>
-    <a href="#reading" data-t="reading">Read &amp; write</a>
+    <a href="#study" data-t="study"><span class="lg">Flashcards</span><span class="sh">Cards</span></a>
+    <a href="#test" data-t="test"><span class="lg">Interview</span><span class="sh">Interview</span></a>
+    <a href="#reading" data-t="reading"><span class="lg">Read &amp; write</span><span class="sh">Read</span></a>
     <a href="#drive" data-t="drive">Drive</a>
     <a href="#progress" data-t="progress">Progress</a>
   </nav>
@@ -141,7 +143,7 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
   <div class="card drive">
     <div class="meta"><span class="pill" id="dState">Ready</span><span id="dPos"></span></div>
     <div class="qtext" id="dQ">Practice hands-free in the car</div>
-    <div id="dA" class="small">Each question is read aloud, then there is a six-second pause for her to answer out loud, then the correct answer is read. It moves on by itself. The sound plays through CarPlay or Bluetooth like music, and the steering-wheel skip buttons go to the next or previous question.</div>
+    <div id="dA" class="small">Each question is read aloud and she answers out loud. With Listen on, the app hears her answer and says “Correct” or “Missed”. Without it, there is a six-second pause, then the answer. It moves on by itself. The sound plays through CarPlay or Bluetooth like music, and the steering-wheel skip buttons go to the next or previous question.</div>
     <div class="row dctl">
       <button id="dPrev" aria-label="Previous question">Back</button>
       <button class="pri" id="dPlay">Start</button>
@@ -161,6 +163,7 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
     <label class="small"><input type="checkbox" id="dWake" checked> Keep screen awake</label>
     <label class="small" id="dListenL"><input type="checkbox" id="dListen" checked> Listen for her answer and grade it</label>
   </div>
+  <div class="row" id="micRow"><button id="micTest">Test microphone</button><span class="small" id="micMsg">Tap this once before driving. It asks for microphone permission and checks that the app can hear her.</span></div>
   <p class="small" id="dWakeNote"></p>
   <h2>Before driving</h2>
   <p class="small">Open this page in Safari (not inside another app), connect to CarPlay, tap <b>Start</b>, then put the phone in its mount. Audio keeps playing if the screen locks. <span id="dListenNote"></span> A passenger can also tap <b>Got it</b> or <b>Missed</b>.</p>
@@ -175,7 +178,8 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
     <div class="meta"><span>Questions known</span><span id="pctTxt"></span></div>
     <div class="result" id="knownBig"></div>
     <div class="bar" id="bigBar"></div>
-    <div class="legend"><span style="--c:var(--ok)">Known (answered right several times)</span><span style="--c:#e0a400">Learning</span><span style="--c:var(--red)">Missed last time</span></div>
+    <div class="legend"><span style="--c:var(--ok)" id="lgK">Known</span><span style="--c:#e0a400" id="lgL">Learning</span><span style="--c:var(--red)" id="lgM">Missed last time</span></div>
+    <p class="small" style="margin:8px 0 0">A question counts as known after she gets it right four times, spread over several days.</p>
   </div>
   <div class="stats">
     <div class="stat"><b id="sDue">0</b><span>due for review now</span></div>
@@ -272,22 +276,29 @@ function micStart(btn){
 }
 function norm(s){return s.toLowerCase().replace(/\[.*?\]/g,'').replace(/[“”"’'.,!?;:]/g,'').replace(/\s+/g,' ').trim()}
 const NUMW=[['four hundred thirty five','435'],['one hundred','100'],['twenty seven','27'],['eighteen','18'],['one','1'],['two','2'],['three','3'],['four','4'],['five','5'],['six','6'],['seven','7'],['eight','8'],['nine','9'],['ten','10']];
-function nn(s){s=' '+norm(s.replace(/-/g,' '))+' ';for(const [w,d] of NUMW)s=s.split(' '+w+' ').join(' '+d+' ');return s}
+const ORD=[['twenty second','22nd'],['first','1st'],['second','2nd'],['third','3rd'],['fourth','4th'],['tenth','10th'],['fourteenth','14th'],['fifteenth','15th'],['sixteenth','16th'],['nineteenth','19th']];
+function nn(s){s=' '+norm(s.replace(/-/g,' '))+' ';for(const [w,d] of NUMW)s=s.split(' '+w+' ').join(' '+d+' ');for(const [w,d] of ORD)s=s.split(' '+w+' ').join(' '+d+' ');return s}
 const STOP=['the','and','for','that','are','was','with','from','its','they','their','because','with'];
 function matchOne(t,a){
   const b=a.replace(/\[.*?\]/g,' ').replace(/\((\d+)\)/g,' ');
   return matchCore(t,b.replace(/\(.*?\)/g,' '))||matchCore(t,b.replace(/[()]/g,' '));
 }
+const WEAK=['united','states','us','america','american','americans','people','government','president','law','laws'];
 function matchCore(t,a){
   const core=nn(a).trim();
-  const words=core.split(' ').filter(w=>w&&(/\d/.test(w)||w.length>2)&&!STOP.includes(w));
-  if(!words.length)return false;
-  const hit=words.filter(w=>t.includes(/\d/.test(w)?' '+w+' ':w.replace(/(es|s)$/,''))).length;
-  return hit/words.length>=.6;
+  const all=core.split(' ').filter(w=>w&&(/\d/.test(w)||w.length>2)&&!STOP.includes(w));
+  if(!all.length)return false;
+  const strong=all.filter(w=>!WEAK.includes(w));
+  const words=strong.length?strong:all;
+  const has=w=>/\d/.test(w)?t.includes(' '+w+' '):t.includes(' '+w.replace(/(es|s)$/,''));
+  const hit=words.filter(has).length,r=hit/words.length;
+  return r>=.6||(words.length>=3&&r>=.5);
 }
 function needed(q){const m=q.q.match(/\b(?:Name|What are) (two|three|five)\b/);return m?{two:2,three:3,five:5}[m[1]]:1}
-function matchedIdx(said,ans){const t=nn(said);return ans.map((a,i)=>matchOne(t,a)?i:-1).filter(i=>i>=0)}
-function matches(said,ans,need=1){return matchedIdx(said,ans).length>=need}
+// extra spoken forms accepted for an answer (question number: [[spoken form, answer index]])
+const ALIAS={23:[['Cantwell',0],['Murray',1]],29:[['DelBene',0],['Del Bene',0],['Del Benny',0]],30:[['Speaker Johnson',0]],57:[['Roberts',0]],61:[['Ferguson',0]],126:[['4th of July',5],['Fourth of July',5],['Christmas',10],['Thanksgiving',9],['New Year',0],['Martin Luther King',1],['Presidents',2],['Washington Birthday',2]],86:[['first president',1]],94:[['16th president',3]],98:[['15th amendment',2]],102:[['19th amendment',2]]};
+function matchedIdx(said,ans,n){const t=nn(said),s=new Set(ans.map((a,i)=>matchOne(t,a)?i:-1).filter(i=>i>=0));(ALIAS[n]||[]).forEach(([w,i])=>{if(i<ans.length&&t.includes(' '+nn(w).trim()+' '))s.add(i)});return [...s].sort((a,b)=>a-b)}
+function matches(said,ans,need=1,n){return matchedIdx(said,ans,n).length>=need}
 
 // ---- tabs ----
 const TABS=['study','test','reading','drive','progress'];
@@ -420,7 +431,7 @@ function renderTest(){
   <div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="qtext" style="flex:1">${esc(q.q)}</div>${canSpeak()?'<button class="spk" id="tsay" aria-label="Read question again">'+SPK+'</button>':''}</div>
   ${dict&&!T.shown?`<div class="row"><button class="mic${listening?' on':''}" id="tmic">${listening?'Stop listening':MIC+' Answer out loud'}</button></div>`:''}
   ${T.heard?`<div class="heard"><span class="small">You said:</span> ${esc(T.heard)}</div>`:''}
-  ${T.shown?`<div class="ans"><ul>${A.a.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>${A.n?`<div class="${isLocal(q)?'local':'note'}">${esc(A.n)}</div>`:''}${T.heard?`<p><b>${matches(T.heard,A.a,needed(q))?'That sounds right.':'That may not match. Compare with the list.'}</b></p>`:''}</div>
+  ${T.shown?`<div class="ans"><ul>${A.a.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>${A.n?`<div class="${isLocal(q)?'local':'note'}">${esc(A.n)}</div>`:''}${T.heard?`<p><b>${matches(T.heard,A.a,needed(q),q.n)?'That sounds right.':'That may not match. Compare with the list.'}</b></p>`:''}</div>
   <div class="row"><button class="bad" id="tw">I missed it</button><button class="good" id="tr">I got it</button></div>`
   :`<div class="row" style="margin-top:10px"><button class="pri" id="tshow">Show answer</button></div>`}
   <p class="small"><a href="#test" id="quit">End this interview</a></p>`;
@@ -507,7 +518,7 @@ $('modeW').onclick=()=>{rwMode='w';rwState={};renderRW()};
 function renderProgress(){
   const c={k:0,l:0,m:0,new:0};Q.forEach(q=>c[status(q.n)]++);
   const bar=x=>`<i class="k" style="width:${x.k/x.t*100}%"></i><i class="l" style="width:${x.l/x.t*100}%"></i><i class="m" style="width:${x.m/x.t*100}%"></i>`;
-  $('knownBig').textContent=`${c.k} of 128`;
+  $('knownBig').textContent=`${c.k} of 128`;$('lgK').textContent=`Known: ${c.k}`;$('lgL').textContent=`Learning: ${c.l}`;$('lgM').textContent=`Missed last time: ${c.m}`;
   $('pctTxt').textContent=`${Math.round(c.k/128*100)}%`;
   $('bigBar').innerHTML=bar({...c,t:128});
   $('sDue').textContent=Q.filter(q=>card(q.n)&&card(q.n).due<=now()).length;
@@ -580,7 +591,11 @@ function setMeta(title){
 }
 const RecCls=window.SpeechRecognition||window.webkitSpeechRecognition;
 let micDenied=false,stopListen=null;
-const canListen=()=>!micDenied&&(!!RecCls||!!dict);
+const UA=navigator.userAgent,IOS=/iP(hone|ad|od)/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),IOS_OTHER=IOS&&/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(UA);
+const canListen=()=>!micDenied&&!IOS_OTHER&&(!!RecCls||!!dict);
+let lastErr='';
+const ERR={'not-allowed':'The microphone is blocked for this site. On iPhone: Settings, Apps, Safari, Microphone, set to Ask or Allow; also check the aA menu, Website Settings. On a computer: click the icon left of the web address and allow the microphone.','service-not-allowed':'Speech recognition is turned off. On iPhone, check that Siri or Dictation is enabled in Settings, then reload.','no-speech':'No speech was heard. Speak a bit louder, or check that the right microphone is selected.','audio-capture':'No microphone was found.','network':'The speech service could not be reached. Check the internet connection.','aborted':'Listening was stopped.'};
+function micExplain(){return IOS_OTHER?'On iPhone, voice answers only work in Safari. Chrome and other iPhone browsers do not allow it. Open this page in Safari.':!RecCls&&!dict?'This browser does not support voice answers. On iPhone use Safari; on a computer use Chrome or Edge.':micDenied?(ERR[lastErr]||ERR['not-allowed']):''}
 function listenOnce(ms,onText){
   return new Promise(res=>{
     let done=false,txt='',quiet=null,hard=null,rec=null;
@@ -592,7 +607,7 @@ function listenOnce(ms,onText){
     if(RecCls){
       try{rec=new RecCls();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
         rec.onresult=e=>got([...e.results].map(r=>r[0].transcript).join(' '));
-        rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){micDenied=true;renderDrive()}fin()};
+        rec.onerror=e=>{lastErr=e.error;if(e.error==='not-allowed'||e.error==='service-not-allowed'){micDenied=true;renderDrive()}fin()};
         rec.onend=fin;rec.start();
       }catch(e){fin()}
     }else if(dict){heard='';onHeard=got;dict.start().catch(e=>{if(e&&e.code==='not_granted')micDenied=true;fin()})}
@@ -604,12 +619,12 @@ async function runListen(i){
   if(i<0)i=0;
   const tok=++D.run;
   if(i>=D.list.length){au.pause();D.mode='done';renderDrive();return}
-  D.i=i;D.mode='l';D.phase='q';D.heard='';D.ok=null;D.track=null;
+  D.i=i;D.mode='l';D.phase='q';lastErr='';D.heard='';D.ok=null;D.track=null;
   const n=D.list[i],q=Q[n-1];setMeta('Question '+n);renderDrive();
   await playSrc('audio/q'+pad(n)+'-q.mp3');if(tok!==D.run)return;
   D.phase='listen';renderDrive();
   const said=await listenOnce(9000,s=>{if(tok===D.run){D.heard=s;renderDrive()}});if(tok!==D.run)return;
-  const A=answers(q).a,need=needed(q),idx=said?matchedIdx(said,A):[];
+  const A=answers(q).a,need=needed(q),idx=said?matchedIdx(said,A,n):[];
   D.heard=said;D.ok=said?idx.length>=need:null;
   if(D.ok!==null)grade(n,D.ok);
   D.phase='a';renderDrive();
@@ -657,8 +672,8 @@ if('mediaSession' in navigator){try{
 }catch(e){}}
 function renderDrive(){
   const playing=!au.paused;
-  $('dListenL').hidden=!canListen();
-  $('dListenNote').textContent=canListen()?'With Listen on, she answers out loud after each question. If she is right, it says “Correct” and repeats her answer. If not, it says “Missed” and reads the correct answers. Her flashcards update automatically. The screen must stay on while listening.':micDenied?'The microphone was blocked, so questions play without grading.':'This browser does not let the page use the microphone here, so questions play without grading.';
+  $('dListenL').hidden=!canListen();$('micTest').hidden=IOS_OTHER||(!RecCls&&!dict);
+  $('dListenNote').textContent=canListen()?'With Listen on, she answers out loud after each question. If she is right, it says “Correct” and repeats her answer. If not, it says “Missed” and reads the correct answers. Her flashcards update automatically. The screen must stay on while listening.':micExplain()+' Questions play without grading.';
   $('dPlay').textContent=D.mode==='l'&&D.phase==='listen'?'Listening':playing?'Pause':(D.list.length&&(D.mode==='q'||D.mode==='l'))||D.mode==='track'?'Resume':'Start';
   $('tracks').innerHTML=TRACKS.map(([name,f],k)=>`<div><span>${esc(name)} · ${Q.filter(q=>q.sec===name).length} questions</span><span><button class="spk" data-k="${k}">${D.mode==='track'&&D.track===k&&playing?'Playing':'Play'}</button> <a href="audio/${f}" target="_blank" rel="noopener">MP3</a></span></div>`).join('');
   $('tracks').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(D.mode==='track'&&D.track===k&&!au.paused)au.pause();else if(D.mode==='track'&&D.track===k)au.play();else playTrack(k)});
@@ -669,10 +684,18 @@ function renderDrive(){
   $('dState').textContent=D.mode==='l'&&D.phase==='listen'?'Listening…':D.mode==='l'&&D.phase==='a'&&D.ok!==null?(D.ok?'Correct':'Missed'):playing?'Playing':'Paused';
   $('dPos').textContent=`${D.i+1} of ${D.list.length}`;
   $('dQ').textContent=q.n+'. '+q.q;
-  $('dA').textContent=(D.mode==='l'&&D.heard?'She said: “'+D.heard+'”   ·   ':'')+(D.mode==='l'&&D.phase!=='a'?'':answers(q).a.join(' · '));
+  $('dA').textContent=(D.mode==='l'&&D.phase==='a'&&D.ok===null&&lastErr&&ERR[lastErr]?'Microphone: '+ERR[lastErr]+'   ·   ':'')+(D.mode==='l'&&D.heard?'She said: “'+D.heard+'”   ·   ':'')+(D.mode==='l'&&D.phase!=='a'?'':answers(q).a.join(' · '));
   $('dGrade').hidden=D.mode==='l';
 }
 
+$('micTest').onclick=async()=>{
+  if(IOS_OTHER||(!RecCls&&!dict)){$('micMsg').textContent=micExplain();return}
+  micDenied=false;lastErr='';$('micTest').disabled=true;$('micMsg').textContent='Listening… say “The supreme law of the land is the Constitution.”';
+  const said=await listenOnce(8000,s=>{$('micMsg').textContent='Hearing: “'+s+'”'});
+  $('micTest').disabled=false;
+  $('micMsg').textContent=said?'It works! Heard: “'+said+'”':(ERR[lastErr]||'Nothing was heard. Check that the microphone is allowed for this site, then try again.')+(lastErr?' (code: '+lastErr+')':'');
+  renderDrive();
+};
 countdown();renderList();show();
 }
 </script>
