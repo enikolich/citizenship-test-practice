@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citizenship test practice</title>
+<meta name="claude:search" content="A phone-friendly study app for the 2025 U.S. naturalization civics test with all 128 official questions. Practice with flashcards that bring back missed questions, listen hands-free in the car, take a mock interview that asks up to 20 questions out loud, and practice the reading and writing sentences. Shows progress and a countdown to the test day. Also called a citizenship quiz, civics flashcards or naturalization interview trainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0c1430);--card:light-dark(#fff,#16204a);--ink:light-dark(#0d1530,#eef1fb);--mut:light-dark(#566079,#a9b3d3);--line:light-dark(#d9deeb,#2a376b);--blue:#17358f;--blue2:light-dark(#17358f,#7d9bff);--red:light-dark(#c3102b,#ff6b7d);--ok:light-dark(#0f7a43,#4fd18b);--soft:light-dark(#e7ecfa,#1e2b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;font-weight:600;background:var(--soft);color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.pri{background:var(--blue);color:#fff}
+button.good{background:var(--ok);color:light-dark(#fff,#08142e)}
+button.bad{background:var(--red);color:light-dark(#fff,#08142e)}
+button:disabled{opacity:.45;cursor:default}
+a{color:var(--blue2)}
+header{background:var(--blue);color:#fff;padding:14px 16px 0;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;inset:0 0 auto auto;width:46%;height:100%;background:repeating-linear-gradient(180deg,rgba(255,255,255,.09) 0 12px,transparent 12px 24px);pointer-events:none}
+.hin{max-width:900px;margin:0 auto;position:relative;z-index:1}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(24px,5vw,34px);line-height:1.05;margin:0;font-weight:800}
+.sub{opacity:.85;font-size:14px;margin-top:4px}
+.count{text-align:right}
+.count b{display:block;font-size:clamp(30px,7vw,44px);line-height:1;font-weight:800}
+.count span{font-size:13px;opacity:.9}
+nav{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+nav a{flex:1 1 auto;white-space:nowrap;text-align:center;color:#fff;text-decoration:none;padding:12px 14px;border-radius:12px 12px 0 0;font-weight:600;font-size:15px;opacity:.85}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:900px;margin:0 auto;padding:18px 16px 60px}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row>button{flex:1 1 140px}
+.meta{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:14px;flex-wrap:wrap}
+.qtext{font-size:clamp(21px,4.6vw,28px);line-height:1.25;font-weight:700;margin:12px 0 18px}
+.ans{border-top:2px solid var(--soft);padding-top:14px;margin:4px 0 16px}
+.ans ul{margin:0;padding-left:22px}
+.ans li{margin:4px 0;font-size:18px}
+.note{color:var(--mut);font-size:14px;margin-top:10px}
+.local{background:light-dark(#fff3f4,#3a1530);border-left:4px solid var(--red);padding:8px 12px;border-radius:8px;font-size:14px;margin-top:10px}
+.pill{display:inline-block;background:var(--soft);border-radius:99px;padding:2px 10px;font-size:13px;color:var(--blue2);font-weight:600}
+.row>button.spk{flex:0 0 auto}.spk{min-width:44px;padding:8px 12px;background:transparent;border:1px solid var(--line)}
+.bar{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--soft)}
+.bar i{display:block}
+.k{background:var(--ok)}.l{background:#e0a400}.m{background:var(--red)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-top:8px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0;background:var(--c)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.stat b{display:block;font-size:28px;line-height:1.1}
+.stat span{font-size:13px;color:var(--mut)}
+h2{font-size:22px;margin:26px 0 10px;line-height:1.2}
+h3{font-size:17px;margin:18px 0 6px}
+select{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 10px;font-size:16px}
+input[type=text]{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:18px}
+.secrow{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:4px 10px;align-items:center;margin:10px 0}
+.secrow small{grid-column:1/-1;color:var(--mut)}
+.secrow .n{text-align:right;font-size:14px;color:var(--mut)}
+.prog{display:flex;gap:4px;margin:10px 0 4px;flex-wrap:wrap}
+.prog i{width:14px;height:14px;border-radius:4px;background:var(--soft)}
+.prog i.y{background:var(--ok)}.prog i.n{background:var(--red)}.prog i.c{outline:2px solid var(--blue2)}
+.result{font-size:clamp(28px,6vw,40px);font-weight:800;line-height:1.1;margin:6px 0}
+.list details{border-bottom:1px solid var(--line);padding:10px 2px}
+.list summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;list-style:none}
+.list summary::-webkit-details-marker{display:none}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--soft);border:1px solid var(--line)}
+.dot.k{background:var(--ok);border:0}.dot.l{background:#e0a400;border:0}.dot.m{background:var(--red);border:0}
+.list ul{margin:6px 0 0 20px;padding-left:16px}
+.hist{display:grid;gap:6px;margin:8px 0}
+.hist div{display:flex;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+.diff span{padding:1px 3px;border-radius:4px}
+.diff .miss{background:light-dark(#ffd9de,#5a1a2c);text-decoration:line-through}
+.diff .ok{background:light-dark(#d6f5e4,#123d29)}
+.heard{background:var(--soft);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:16px}
+.mic.on{background:var(--red);color:#fff}
+.small{font-size:14px;color:var(--mut)}
+.drive .qtext{min-height:2.5em}.dctl{margin-top:16px;flex-wrap:nowrap}.row.dctl>button{flex:1 1 0;min-height:64px;font-size:18px}.dgrade{margin-top:10px;flex-wrap:nowrap}.row.dgrade>button{flex:1 1 0}#tracks span:last-child{white-space:nowrap;display:flex;gap:10px;align-items:center}#tracks div{align-items:center;gap:10px}
+.conf{display:none;margin-top:10px}.conf.show{display:flex}
+kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:2px 4px}
+@media(max-width:520px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:22px}.card{padding:16px}nav a{padding:10px 6px;font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+</style>
+</head>
+<body>
+<header><div class="hin">
+  <div class="top">
+    <div><h1>Citizenship test practice</h1><div class="sub">2025 civics test · 128 official USCIS questions · Washington answers filled in</div></div>
+    <div class="count"><b id="days">–</b><span id="daysLbl">days until Jan 21</span></div>
+  </div>
+  <nav>
+    <a href="#study" data-t="study">Flashcards</a>
+    <a href="#test" data-t="test">Interview</a>
+    <a href="#reading" data-t="reading">Read &amp; write</a>
+    <a href="#drive" data-t="drive">Drive</a>
+    <a href="#progress" data-t="progress">Progress</a>
+  </nav>
+</div></header>
+<main>
+
+<section id="v-study">
+  <div class="row" style="margin-bottom:12px">
+    <select id="filter" aria-label="Which questions">
+      <option value="smart">Smart review (due + new)</option>
+      <option value="American Government">American Government</option>
+      <option value="American History">American History</option>
+      <option value="Symbols and Holidays">Symbols and Holidays</option>
+      <option value="missed">Questions I missed</option>
+      <option value="local">My local answers (Washington)</option>
+      <option value="star">The 20 starred questions</option>
+    </select>
+    <label class="small"><input type="checkbox" id="autoSpeak"> Read questions aloud</label>
+  </div>
+  <div class="card" id="fc"></div>
+  <p class="small">Say the answer out loud, then tap <b>Show answer</b>. Missed questions come back sooner. Keys: <kbd>Space</kbd> show, <kbd>1</kbd> missed, <kbd>2</kbd> got it.</p>
+  <h2>All 128 questions</h2>
+  <input type="text" id="search" placeholder="Search questions or answers" aria-label="Search questions">
+  <div class="list" id="list"></div>
+</section>
+
+<section id="v-test" hidden>
+  <div class="card" id="mt"></div>
+</section>
+
+<section id="v-reading" hidden>
+  <p>The officer asks her to read <b>one sentence out loud</b> and write <b>one sentence</b> that the officer reads to her. She gets up to three tries at each. These practice sentences use only words from the official USCIS reading and writing vocabulary lists.</p>
+  <div class="row" style="margin-bottom:12px">
+    <button id="modeR" class="pri">Reading</button>
+    <button id="modeW">Writing</button>
+  </div>
+  <div class="card" id="rw"></div>
+</section>
+
+<section id="v-drive" hidden>
+  <div class="card drive">
+    <div class="meta"><span class="pill" id="dState">Ready</span><span id="dPos"></span></div>
+    <div class="qtext" id="dQ">Practice hands-free in the car</div>
+    <div id="dA" class="small">Each question is read aloud, then there is a six-second pause for her to answer out loud, then the correct answer is read. It moves on by itself. The sound plays through CarPlay or Bluetooth like music, and the steering-wheel skip buttons go to the next or previous question.</div>
+    <div class="row dctl">
+      <button id="dPrev" aria-label="Previous question">Back</button>
+      <button class="pri" id="dPlay">Start</button>
+      <button id="dNext" aria-label="Next question">Skip</button>
+    </div>
+    <div class="row dgrade" id="dGrade" hidden><span class="small">For a passenger:</span><button class="bad" id="dMiss">Missed</button><button class="good" id="dGot">Got it</button></div>
+  </div>
+  <div class="row" style="margin:14px 0">
+    <select id="dSet" aria-label="Which questions to play">
+      <option value="smart">Missed and due first, then new</option>
+      <option value="all">All 128 in order</option>
+      <option value="American Government">American Government</option>
+      <option value="American History">American History</option>
+      <option value="Symbols and Holidays">Symbols and Holidays</option>
+      <option value="local">My local answers (Washington)</option>
+    </select>
+    <label class="small"><input type="checkbox" id="dWake" checked> Keep screen awake</label>
+    <label class="small" id="dListenL"><input type="checkbox" id="dListen" checked> Listen for her answer and grade it</label>
+  </div>
+  <p class="small" id="dWakeNote"></p>
+  <h2>Before driving</h2>
+  <p class="small">Open this page in Safari (not inside another app), connect to CarPlay, tap <b>Start</b>, then put the phone in its mount. Audio keeps playing if the screen locks. <span id="dListenNote"></span> A passenger can also tap <b>Got it</b> or <b>Missed</b>.</p>
+  <h2>Audio study track</h2>
+  <p class="small">The same recordings as one long track for each topic, for Apple Music or any audio player. Each track runs in order through every question in that topic.</p>
+  <div class="hist" id="tracks"></div>
+  <audio id="dAudio" preload="auto"></audio>
+</section>
+
+<section id="v-progress" hidden>
+  <div class="card">
+    <div class="meta"><span>Questions known</span><span id="pctTxt"></span></div>
+    <div class="result" id="knownBig"></div>
+    <div class="bar" id="bigBar"></div>
+    <div class="legend"><span style="--c:var(--ok)">Known (answered right several times)</span><span style="--c:#e0a400">Learning</span><span style="--c:var(--red)">Missed last time</span></div>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="sDue">0</b><span>due for review now</span></div>
+    <div class="stat"><b id="sNew">0</b><span>not seen yet</span></div>
+    <div class="stat"><b id="sTests">0</b><span>mock interviews passed</span></div>
+  </div>
+  <p id="pace" class="small"></p>
+  <h2>By topic</h2>
+  <div id="secs"></div>
+  <h2>Mock interview history</h2>
+  <div class="hist" id="hist"></div>
+  <h2>About the answers</h2>
+  <p class="small">Questions and answers come from the official USCIS list “128 Civics Questions and Answers (2025 version)” (form M-1778, 09/25). Answers that depend on where she lives are filled in for ZIP 98052 as of December 2026. Officials can change, so check <a href="https://www.uscis.gov/citizenship/testupdates" target="_blank" rel="noopener">uscis.gov/citizenship/testupdates</a> the week before the interview.</p>
+  <p class="small" id="syncNote">Progress is saved on this device.</p>
+  <h2>Move progress to another device</h2>
+  <p class="small">Copy the code here, send it to the other phone or browser, and paste it there.</p>
+  <div class="row"><button id="xCopy">Copy progress code</button></div>
+  <input type="text" id="xCode" placeholder="Paste a progress code here" aria-label="Progress code" autocomplete="off" style="margin-top:10px">
+  <div class="row" style="margin-top:10px"><button id="xLoad">Load this code</button><span class="small" id="xMsg"></span></div>
+  <h2>Start over</h2>
+  <button id="reset">Reset all progress</button>
+  <div class="conf row" id="resetConf"><span>Erase every card and test result?</span><button class="bad" id="resetYes">Erase</button><button id="resetNo">Keep</button></div>
+</section>
+</main>
+
+<script>
+const Q=__DATA__;
+</script>
+<script>
+{
+const TEST_DAY=new Date(2027,0,21);
+const SPEAKER_SWITCH=new Date(2027,0,3);
+const SPK='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-4px"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',MIC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="vertical-align:-4px"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const LINK='https://www.uscis.gov/citizenship/testupdates';
+const now=()=>Date.now();
+const DAY=864e5;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// ---- local answers for ZIP 98052 (Redmond, WA) ----
+const asOf='Current as of December 2026.';
+const LOCAL={
+  23:{a:['Maria Cantwell','Patty Murray'],n:'Washington’s two U.S. senators. Either name is correct. '+asOf},
+  29:{a:['Suzan DelBene'],n:'Most of ZIP 98052 is in Washington’s 1st district (Suzan DelBene). A small part is in the 8th district (Kim Schrier). Check the home address at house.gov to be sure. '+asOf},
+  38:{a:['Donald Trump','Donald J. Trump','Trump'],n:asOf},
+  39:{a:['JD Vance','James David Vance','Vance'],n:asOf},
+  57:{a:['John Roberts','John G. Roberts, Jr.'],n:asOf},
+  61:{a:['Bob Ferguson'],n:'Governor of Washington. '+asOf},
+  62:{a:['Olympia'],n:'Capital of Washington.'}
+};
+function speaker(){
+  return new Date()<SPEAKER_SWITCH
+    ?{a:['Mike Johnson','Johnson'],n:'The new House picks a Speaker on January 3, 2027, before her test. This answer will be updated then, so check again after Jan 3.'}
+    :{a:['Hakeem Jeffries','Jeffries'],n:'The new House was expected to elect Hakeem Jeffries on January 3, 2027. Confirm the name at uscis.gov/citizenship/testupdates before the interview.'};
+}
+const answers=q=>q.n===30?speaker():LOCAL[q.n]||{a:q.a,n:q.note||''};
+const isLocal=q=>q.n===30||!!LOCAL[q.n];
+
+// ---- state ----
+const KEY='civics2025.v1';
+let S={v:1,cards:{},tests:[],updated:0};
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.v===1)S=r}catch(e){}
+const IV=[0,1,2,4,7,14];
+const card=n=>S.cards[n]||null;
+const status=n=>{const c=card(n);if(!c)return 'new';if(c.last===0)return 'm';return c.b>=4?'k':'l'};
+let saveT,remote=null;
+function save(){S.updated=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(pushRemote,1500)}
+function grade(n,ok){
+  const c=card(n)||{b:0,due:0,r:0,w:0};
+  if(ok){c.b=Math.min(5,c.b+1);c.r++;c.last=1;c.due=now()+IV[c.b]*DAY-36e5}
+  else{c.b=0;c.w++;c.last=0;c.due=now()}
+  S.cards[n]=c;save();
+}
+
+// ---- speech out ----
+let tts=null;
+function speak(text){
+  if(tts){tts.speak(text,{language:'en',rate:.95}).catch(()=>browserSpeak(text));return}
+  browserSpeak(text);
+}
+function browserSpeak(text){
+  try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.9;s.speak(u)}catch(e){}
+}
+const canSpeak=()=>!!tts||'speechSynthesis' in window;
+
+// ---- dictation (optional) ----
+let dict=null,listening=false,heard='',onHeard=null;
+function micStart(btn){
+  if(!dict)return;
+  if(listening){dict.stop().catch(()=>{});return}
+  heard='';
+  dict.start().catch(e=>{if(e&&e.code==='not_granted'){dict=null;document.querySelectorAll('.mic').forEach(b=>b.hidden=true)}});
+}
+function norm(s){return s.toLowerCase().replace(/\[.*?\]/g,'').replace(/[“”"’'.,!?;:]/g,'').replace(/\s+/g,' ').trim()}
+const NUMW=[['four hundred thirty five','435'],['one hundred','100'],['twenty seven','27'],['eighteen','18'],['one','1'],['two','2'],['three','3'],['four','4'],['five','5'],['six','6'],['seven','7'],['eight','8'],['nine','9'],['ten','10']];
+function nn(s){s=' '+norm(s.replace(/-/g,' '))+' ';for(const [w,d] of NUMW)s=s.split(' '+w+' ').join(' '+d+' ');return s}
+const STOP=['the','and','for','that','are','was','with','from','its','they','their','because','with'];
+function matchOne(t,a){
+  const b=a.replace(/\[.*?\]/g,' ').replace(/\((\d+)\)/g,' ');
+  return matchCore(t,b.replace(/\(.*?\)/g,' '))||matchCore(t,b.replace(/[()]/g,' '));
+}
+function matchCore(t,a){
+  const core=nn(a).trim();
+  const words=core.split(' ').filter(w=>w&&(/\d/.test(w)||w.length>2)&&!STOP.includes(w));
+  if(!words.length)return false;
+  const hit=words.filter(w=>t.includes(/\d/.test(w)?' '+w+' ':w.replace(/(es|s)$/,''))).length;
+  return hit/words.length>=.6;
+}
+function needed(q){const m=q.q.match(/\b(?:Name|What are) (two|three|five)\b/);return m?{two:2,three:3,five:5}[m[1]]:1}
+function matches(said,ans,need=1){const t=nn(said);return ans.filter(a=>matchOne(t,a)).length>=need}
+
+// ---- tabs ----
+const TABS=['study','test','reading','drive','progress'];
+function show(){
+  const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'study';
+  TABS.forEach(x=>$('v-'+x).hidden=x!==t);
+  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.t===t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(t==='progress')renderProgress();
+  if(t==='study'&&!fcCur)nextCard();
+  if(t==='test')renderTest();
+  if(t==='reading')renderRW();
+  if(t==='drive')renderDrive();
+}
+addEventListener('hashchange',show);
+
+// ---- countdown ----
+function countdown(){
+  const t=new Date();t.setHours(0,0,0,0);
+  const d=Math.round((TEST_DAY-t)/DAY);
+  $('days').textContent=d>0?d:d===0?'Today':'Done';
+  $('daysLbl').textContent=d>1?'days until Jan 21':d===1?'day until Jan 21':d===0?'Good luck!':'Test day has passed';
+}
+
+// ---- flashcards ----
+let fcCur=null,fcShown=false,fcQueue=[],sessionNew=0;
+function pool(){
+  const f=$('filter').value;
+  if(f==='smart')return Q;
+  if(f==='missed')return Q.filter(q=>card(q.n)&&card(q.n).w>0&&status(q.n)!=='k');
+  if(f==='local')return Q.filter(isLocal);
+  if(f==='star')return Q.filter(q=>q.star);
+  return Q.filter(q=>q.sec===f);
+}
+function nextCard(){
+  const p=pool(),t=now();
+  const due=p.filter(q=>card(q.n)&&card(q.n).due<=t).sort((a,b)=>card(a.n).due-card(b.n).due);
+  const fresh=p.filter(q=>!card(q.n));
+  let pick=null;
+  if($('filter').value==='smart'){
+    // mix: missed/due first, then new
+    pick=due.find(q=>!fcCur||q.n!==fcCur.n)||fresh[0]||null;
+  }else{
+    pick=due.find(q=>!fcCur||q.n!==fcCur.n)||fresh[0]||null;
+    if(!pick&&p.length){const r=p.filter(q=>!fcCur||q.n!==fcCur.n);pick=r[Math.random()*r.length|0]||p[0]}
+  }
+  fcCur=pick;fcShown=false;renderCard();
+  if(pick&&$('autoSpeak').checked&&userActed)speak(pick.q);
+}
+function nextDueText(){
+  const ds=Object.values(S.cards).map(c=>c.due).filter(d=>d>now());
+  if(!ds.length)return '';
+  const h=Math.round((Math.min(...ds)-now())/36e5);
+  return h<1?'The next review is in under an hour.':h<24?`The next review is due in about ${h} hour${h>1?'s':''}.`:`The next review is due in ${Math.round(h/24)} day${h>=48?'s':''}.`;
+}
+function renderCard(){
+  const q=fcCur,el=$('fc');
+  if(!q){
+    el.innerHTML=`<div class="result">All caught up</div><p>Every question in this set has been reviewed. ${esc(nextDueText())}</p><p>Try a <a href="#test">mock interview</a>, or pick another set above to keep going.</p>`;return;
+  }
+  const A=answers(q),st=status(q.n);
+  const stTxt={new:'New',m:'Missed last time',l:'Learning',k:'Known'}[st];
+  el.innerHTML=`<div class="meta"><span><span class="pill">Question ${q.n} of 128</span> ${esc(q.sub)}</span><span>${stTxt}${q.star?' · ★':''}</span></div>
+  <div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="qtext" style="flex:1">${esc(q.q)}</div>${canSpeak()?`<button class="spk" id="say" aria-label="Read question aloud">${SPK}</button>`:''}</div>
+  ${fcShown?`<div class="ans"><ul>${A.a.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>${isLocal(q)?`<div class="local">${esc(A.n)} <a href="${LINK}" target="_blank" rel="noopener">Check updates</a></div>`:A.n?`<div class="note">${esc(A.n)}</div>`:''}</div>
+  <div class="row"><button class="bad" id="miss">Missed it</button><button class="good" id="got">Got it</button></div>`
+  :`<div class="row"><button class="pri" id="reveal">Show answer</button></div>`}`;
+  $('say')&&($('say').onclick=()=>speak(q.q));
+  $('reveal')&&($('reveal').onclick=reveal);
+  $('miss')&&($('miss').onclick=()=>{grade(q.n,false);nextCard();renderList()});
+  $('got')&&($('got').onclick=()=>{grade(q.n,true);nextCard();renderList()});
+}
+function reveal(){fcShown=true;renderCard();$('got')&&$('got').focus()}
+$('filter').onchange=()=>{fcCur=null;nextCard()};
+$('autoSpeak').onchange=()=>{try{localStorage.setItem(KEY+'.speak',$('autoSpeak').checked?'1':'')}catch(e){}if($('autoSpeak').checked&&fcCur)speak(fcCur.q)};
+try{$('autoSpeak').checked=!!localStorage.getItem(KEY+'.speak')}catch(e){}
+let userActed=false;
+addEventListener('pointerdown',()=>userActed=true,{once:true,capture:true});
+addEventListener('keydown',e=>{
+  userActed=true;
+  if(e.target.matches('input,select,textarea')||e.metaKey||e.ctrlKey)return;
+  if(!$('v-study').hidden&&fcCur){
+    if(e.key===' '&&!fcShown){e.preventDefault();reveal()}
+    else if(fcShown&&e.key==='1'){grade(fcCur.n,false);nextCard();renderList()}
+    else if(fcShown&&e.key==='2'){grade(fcCur.n,true);nextCard();renderList()}
+  }
+});
+
+// ---- list ----
+function renderList(){
+  const s=norm($('search').value||'');
+  const rows=Q.filter(q=>!s||norm(q.q+' '+answers(q).a.join(' ')).includes(s));
+  let html='',last='';
+  rows.forEach(q=>{
+    if(q.sec!==last){html+=`<h3>${esc(q.sec)}</h3>`;last=q.sec}
+    const A=answers(q);
+    html+=`<details><summary><span class="dot ${status(q.n)}"></span><span><b>${q.n}.</b> ${esc(q.q)}${q.star?' ★':''}</span></summary><ul>${A.a.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>${A.n?`<div class="${isLocal(q)?'local':'note'}">${esc(A.n)}</div>`:''}</details>`;
+  });
+  $('list').innerHTML=html||'<p class="small">No questions match.</p>';
+}
+$('search').oninput=renderList;
+addEventListener('claude:export',e=>e.detail.setRows('#list',Q.map(q=>({Number:q.n,Section:q.sec,Question:q.q,Answers:answers(q).a.join('; '),Status:{new:'New',m:'Missed',l:'Learning',k:'Known'}[status(q.n)]}))));
+
+// ---- mock interview ----
+let T=null;
+function newTest(){T={qs:shuffle(Q).slice(0,20).map(q=>q.n),i:0,res:[],shown:false,heard:'',start:now()}}
+function renderTest(){
+  const el=$('mt');
+  if(!T){
+    el.innerHTML=`<div class="result">Practice the real interview</div>
+    <p>The officer asks up to <b>20</b> questions out loud and stops as soon as she has <b>12 right</b> (pass) or <b>9 wrong</b>. Questions are picked at random from all 128.</p>
+    <p>Each question is read aloud. Answer out loud${dict?' (tap the microphone to have your answer checked)':''}, then tap <b>Show answer</b> and mark whether you got it. Results also count toward flashcard review.</p>
+    <div class="row"><button class="pri" id="go">Start mock interview</button></div>`;
+    $('go').onclick=()=>{newTest();renderTest();speakQ()};return;
+  }
+  const right=T.res.filter(Boolean).length,wrong=T.res.length-right;
+  const dots=`<div class="prog">${Array.from({length:20},(_,i)=>`<i class="${i<T.res.length?(T.res[i]?'y':'n'):i===T.i?'c':''}"></i>`).join('')}</div>`;
+  if(right>=12||wrong>=9||T.i>=20){
+    const pass=right>=12;
+    if(!T.saved){T.saved=1;S.tests.push({d:now(),r:right,w:wrong,pass});save()}
+    el.innerHTML=`<div class="result" style="color:${pass?'var(--ok)':'var(--red)'}">${pass?'Passed':'Not yet'}</div>
+    <p>${right} right and ${wrong} wrong after ${T.res.length} questions. ${pass?'The officer would stop here. Well done!':'In the real test she needs 12 right. The missed questions are now first in flashcard review.'}</p>${dots}
+    <h3>Review</h3><div class="list">${T.qs.slice(0,T.res.length).map((n,i)=>{const q=Q[n-1];return `<details><summary><span class="dot ${T.res[i]?'k':'m'}"></span><span><b>${n}.</b> ${esc(q.q)}</span></summary><ul>${answers(q).a.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></details>`}).join('')}</div>
+    <div class="row" style="margin-top:14px"><button class="pri" id="again">Take another</button><button id="tostudy">Review missed questions</button></div>`;
+    $('again').onclick=()=>{newTest();renderTest();speakQ()};
+    $('tostudy').onclick=()=>{T=null;$('filter').value='smart';fcCur=null;location.hash='study'};
+    return;
+  }
+  const q=Q[T.qs[T.i]-1],A=answers(q);
+  el.innerHTML=`<div class="meta"><span class="pill">Question ${T.i+1} of up to 20</span><span>${right} right · ${wrong} wrong</span></div>${dots}
+  <div class="row" style="align-items:flex-start;flex-wrap:nowrap"><div class="qtext" style="flex:1">${esc(q.q)}</div>${canSpeak()?'<button class="spk" id="tsay" aria-label="Read question again">'+SPK+'</button>':''}</div>
+  ${dict&&!T.shown?`<div class="row"><button class="mic${listening?' on':''}" id="tmic">${listening?'Stop listening':MIC+' Answer out loud'}</button></div>`:''}
+  ${T.heard?`<div class="heard"><span class="small">You said:</span> ${esc(T.heard)}</div>`:''}
+  ${T.shown?`<div class="ans"><ul>${A.a.map(a=>`<li>${esc(a)}</li>`).join('')}</ul>${A.n?`<div class="${isLocal(q)?'local':'note'}">${esc(A.n)}</div>`:''}${T.heard?`<p><b>${matches(T.heard,A.a,needed(q))?'That sounds right.':'That may not match. Compare with the list.'}</b></p>`:''}</div>
+  <div class="row"><button class="bad" id="tw">I missed it</button><button class="good" id="tr">I got it</button></div>`
+  :`<div class="row" style="margin-top:10px"><button class="pri" id="tshow">Show answer</button></div>`}
+  <p class="small"><a href="#test" id="quit">End this interview</a></p>`;
+  $('tsay')&&($('tsay').onclick=()=>speak(q.q));
+  $('tmic')&&($('tmic').onclick=()=>{onHeard=t=>{T.heard=t;renderTest()};micStart()});
+  $('tshow')&&($('tshow').onclick=()=>{if(listening)dict.stop().catch(()=>{});T.shown=true;renderTest()});
+  const mark=ok=>{grade(q.n,ok);T.res.push(ok);T.i++;T.shown=false;T.heard='';renderTest();if(T.res.filter(Boolean).length<12&&T.res.filter(x=>!x).length<9&&T.i<20)speakQ()};
+  $('tw')&&($('tw').onclick=()=>mark(false));
+  $('tr')&&($('tr').onclick=()=>mark(true));
+  $('quit').onclick=e=>{e.preventDefault();T=null;renderTest()};
+}
+function speakQ(){if(T&&T.i<20)speak(Q[T.qs[T.i]-1].q)}
+
+// ---- reading & writing ----
+const RW=[
+['Who was the first President?','Washington was the first President.'],
+['Who is the Father of Our Country?','Washington is the Father of Our Country.'],
+['Who was the second President?','Adams was the second President.'],
+['Who is on the dollar bill?','Washington is on the dollar bill.'],
+['Who was Abraham Lincoln?','Lincoln was President during the Civil War.'],
+['What is the capital of the United States?','Washington, D.C. is the capital of the United States.'],
+['Where is the White House?','The White House is in Washington, D.C.'],
+['Who lives in the White House?','The President lives in the White House.'],
+['Where does Congress meet?','Congress meets in Washington, D.C.'],
+['Who elects Congress?','The people elect Congress.'],
+['How many Senators does Congress have?','Congress has one hundred Senators.'],
+['Who can vote?','Citizens can vote.'],
+['What do citizens pay?','Citizens pay taxes.'],
+['What is one right in the Bill of Rights?','Freedom of speech is a right.'],
+['Why do people come to America?','People come to America to be free.'],
+['Who lived here first?','American Indians lived here first.'],
+['What are the colors of the American flag?','The flag is red, white, and blue.'],
+['What is the largest state?','Alaska is the largest state.'],
+['What state has the most people?','California has the most people.'],
+['What country is north of the United States?','Canada is north of the United States.'],
+['What country is south of the United States?','Mexico is south of the United States.'],
+['What was the first state?','Delaware was the first state.'],
+['What is the largest city in the United States?','New York City is the largest city.'],
+['When is Presidents\u2019 Day?','Presidents\u2019 Day is in February.'],
+['When is Memorial Day?','Memorial Day is in May.'],
+['When is Flag Day?','Flag Day is in June.'],
+['When is Independence Day?','Independence Day is in July.'],
+['When is Labor Day?','Labor Day is in September.'],
+['When is Columbus Day?','Columbus Day is in October.'],
+['When is Thanksgiving?','Thanksgiving is in November.'],
+['When do we vote for President?','We vote for President in November.'],
+['Who was President during the Civil War?','Lincoln was President during the Civil War.']
+];
+let rwMode='r',rwI=Math.random()*RW.length|0,rwState={};
+function wordsOf(s){return norm(s.replace(/D\.C\./g,'DC')).split(' ').filter(Boolean)}
+function diff(target,typed){
+  const tw=wordsOf(target),yw=wordsOf(typed);
+  return tw.map((w,i)=>`<span class="${yw[i]===w?'ok':'miss'}">${esc(w)}</span>`).join(' ');
+}
+function renderRW(){
+  const el=$('rw'),[rq,wa]=RW[rwI];
+  $('modeR').className=rwMode==='r'?'pri':'';$('modeW').className=rwMode==='w'?'pri':'';
+  if(rwMode==='r'){
+    el.innerHTML=`<div class="meta"><span class="pill">Read this sentence out loud</span><span>${rwI+1} of ${RW.length}</span></div>
+    <div class="qtext" style="font-size:clamp(26px,6vw,36px)">${esc(rq)}</div>
+    ${dict?`<div class="row"><button class="mic${listening?' on':''}" id="rmic">${listening?'Stop listening':MIC+' Read it to me'}</button></div>`:''}
+    ${rwState.heard?`<div class="heard"><span class="small">I heard:</span> ${esc(rwState.heard)}<br><b>${wordsOf(rwState.heard).join(' ')===wordsOf(rq).join(' ')?'Perfect reading!':'Close. Try once more slowly.'}</b></div>`:''}
+    <div class="row" style="margin-top:12px">${canSpeak()?'<button id="rhear">'+SPK+' Hear it</button>':''}<button class="pri" id="rnext">Next sentence</button></div>`;
+    $('rmic')&&($('rmic').onclick=()=>{onHeard=t=>{rwState.heard=t;renderRW()};micStart()});
+    $('rhear')&&($('rhear').onclick=()=>speak(rq));
+  }else{
+    el.innerHTML=`<div class="meta"><span class="pill">Listen and write the sentence</span><span>${rwI+1} of ${RW.length}</span></div>
+    <p>Tap <b>Play</b>, then type what you hear (or write it on paper). Capital letters and periods do not have to be perfect to pass.</p>
+    <div class="row" style="margin-bottom:12px">${canSpeak()?'<button class="pri" id="wplay">'+SPK+' Play sentence</button>':`<div class="small">Audio is not available here. Ask someone to read this aloud: “${esc(wa)}”</div>`}</div>
+    <input type="text" id="wtype" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="Type the sentence here" aria-label="Your sentence" value="${esc(rwState.typed||'')}">
+    ${rwState.checked?`<div class="heard diff">${diff(wa,rwState.typed||'')}</div><p><b>${wordsOf(wa).join(' ')===wordsOf(rwState.typed||'').join(' ')?'Correct!':'Not quite. The correct sentence is:'}</b> ${wordsOf(wa).join(' ')===wordsOf(rwState.typed||'').join(' ')?'':esc(wa)}</p>`:''}
+    <div class="row" style="margin-top:12px"><button id="wcheck">Check</button><button class="pri" id="wnext">Next sentence</button></div>`;
+    $('wplay')&&($('wplay').onclick=()=>speak(wa));
+    $('wtype').oninput=e=>{rwState.typed=e.target.value};
+    $('wtype').onkeydown=e=>{if(e.key==='Enter')$('wcheck').click()};
+    $('wcheck').onclick=()=>{rwState.typed=$('wtype').value;rwState.checked=1;renderRW()};
+  }
+  $(rwMode==='r'?'rnext':'wnext').onclick=()=>{rwI=(rwI+1+(Math.random()*(RW.length-1)|0))%RW.length;rwState={};if(listening)dict.stop().catch(()=>{});renderRW();if(rwMode==='w'&&canSpeak())speak(RW[rwI][1])};
+}
+$('modeR').onclick=()=>{rwMode='r';rwState={};renderRW()};
+$('modeW').onclick=()=>{rwMode='w';rwState={};renderRW()};
+
+// ---- progress ----
+function renderProgress(){
+  const c={k:0,l:0,m:0,new:0};Q.forEach(q=>c[status(q.n)]++);
+  const bar=x=>`<i class="k" style="width:${x.k/x.t*100}%"></i><i class="l" style="width:${x.l/x.t*100}%"></i><i class="m" style="width:${x.m/x.t*100}%"></i>`;
+  $('knownBig').textContent=`${c.k} of 128`;
+  $('pctTxt').textContent=`${Math.round(c.k/128*100)}%`;
+  $('bigBar').innerHTML=bar({...c,t:128});
+  $('sDue').textContent=Q.filter(q=>card(q.n)&&card(q.n).due<=now()).length;
+  $('sNew').textContent=c.new;
+  $('sTests').textContent=S.tests.filter(t=>t.pass).length;
+  const t=new Date();t.setHours(0,0,0,0);const d=Math.max(1,Math.round((TEST_DAY-t)/DAY)-5);
+  $('pace').textContent=c.new?`To see every question with about five days left for review, study about ${Math.ceil(c.new/d)} new questions a day.`:'She has seen every question. Keep doing daily reviews and a mock interview every few days.';
+  const subs=[...new Set(Q.map(q=>q.sub))];
+  $('secs').innerHTML=subs.map(s=>{const qs=Q.filter(q=>q.sub===s),x={k:0,l:0,m:0,new:0,t:qs.length};qs.forEach(q=>x[status(q.n)]++);return `<div class="secrow"><small>${esc(s)}</small><div class="bar">${bar(x)}</div><span class="n">${x.k}/${x.t}</span></div>`}).join('');
+  $('hist').innerHTML=S.tests.length?S.tests.slice().reverse().slice(0,12).map(t=>`<div><span>${new Date(t.d).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · ${t.r} right, ${t.w} wrong</span><b style="color:${t.pass?'var(--ok)':'var(--red)'}">${t.pass?'Passed':'Not yet'}</b></div>`).join(''):'<p class="small">No mock interviews yet.</p>';
+}
+$('xCopy').onclick=()=>{const c='CIV1:'+btoa(JSON.stringify(S));navigator.clipboard.writeText(c).then(()=>$('xMsg').textContent='Copied. Paste it on the other device.',()=>{$('xCode').value=c;$('xCode').select();$('xMsg').textContent='Select and copy the code in the box.'})};
+$('xLoad').onclick=()=>{try{const v=$('xCode').value.trim();const p=JSON.parse(atob(v.replace(/^CIV1:/,'')));if(!p||p.v!==1||!p.cards)throw 0;
+  for(const [n,c] of Object.entries(p.cards)){const m=S.cards[n];if(!m||(c.r+c.w)>(m.r+m.w))S.cards[n]=c}
+  const seen=new Set(S.tests.map(x=>x.d));p.tests.forEach(x=>{if(!seen.has(x.d))S.tests.push(x)});S.tests.sort((a,b)=>a.d-b.d);
+  save();$('xCode').value='';$('xMsg').textContent='Progress loaded.';fcCur=null;renderProgress();renderList()}catch(e){$('xMsg').textContent='That code did not work. Copy it again.'}};
+$('reset').onclick=()=>$('resetConf').classList.add('show');
+$('resetNo').onclick=()=>$('resetConf').classList.remove('show');
+$('resetYes').onclick=()=>{S={v:1,cards:{},tests:[],updated:0};save();$('resetConf').classList.remove('show');fcCur=null;T=null;renderProgress();renderList()};
+
+// ---- optional cloud sync and voices ----
+let db=null,uid=null,pushing=false;
+async function pushRemote(){
+  if(!db||!uid||pushing)return;pushing=true;
+  try{await db.doc('data/users/'+uid+'/state/progress').set({json:JSON.stringify(S),updated:S.updated})}catch(e){}
+  pushing=false;
+}
+(async()=>{
+  const c=window.claude;if(!c||!c.use)return;
+  c.use('tts').then(t=>{if(t){tts=t;if(fcCur)renderCard()}}).catch(()=>{});
+  c.use('dictation').then(d=>{if(!d)return;dict=d;
+    d.onFinal(({text})=>{heard=(heard+' '+text).trim();onHeard&&onHeard(heard)});
+    d.onPartial(({text})=>{onHeard&&onHeard((heard+' '+text).trim())});
+    d.onState(({state})=>{listening=state==='listening';if(!$('v-test').hidden)renderTest();if(!$('v-reading').hidden)renderRW()});
+    if(!$('v-test').hidden)renderTest();if(!$('v-reading').hidden)renderRW();
+  }).catch(()=>{});
+  try{
+    const [d,u]=await Promise.all([c.use('db'),c.use('user')]);
+    if(!d||!u)return;
+    uid=await u.id();if(!uid)return;db=d;
+    const snap=await db.doc('data/users/'+uid+'/state/progress').get();
+    if(snap.exists){const r=snap.data();if(r.updated>S.updated){const p=JSON.parse(r.json);if(p&&p.v===1){S=p;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}fcCur=null;show();renderList()}}else if(S.updated>r.updated)pushRemote()}
+    else if(S.updated)pushRemote();
+    $('syncNote').textContent='Progress is saved to her Claude account, so it follows her to other devices.';
+  }catch(e){}
+})();
+
+// ---- drive mode ----
+const TRACKS=[['American Government','track-government.mp3'],['American History','track-history.mp3'],['Symbols and Holidays','track-symbols.mp3']];
+const au=$('dAudio');
+let D={list:[],i:0,mode:'q',track:null,run:0},wake=null;
+const pad=n=>String(n).padStart(3,'0');
+function driveList(){
+  const f=$('dSet').value,t=now();
+  if(f==='all')return Q.map(q=>q.n);
+  if(f==='local')return Q.filter(isLocal).map(q=>q.n);
+  if(f!=='smart')return Q.filter(q=>q.sec===f).map(q=>q.n);
+  const rank=q=>{const c=card(q.n);if(!c)return 2;if(c.last===0)return 0;if(c.due<=t)return 1;return 3};
+  return Q.slice().sort((a,b)=>rank(a)-rank(b)||(rank(a)===3?card(a.n).due-card(b.n).due:a.n-b.n)).map(q=>q.n);
+}
+async function keepAwake(){
+  if(!$('dWake').checked||wake)return;
+  try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null);$('dWakeNote').textContent=''}
+  catch(e){$('dWakeNote').textContent='This browser would not keep the screen on. Audio still plays with the screen locked, so this only matters for seeing the questions.'}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!au.paused)keepAwake()});
+function setMeta(title){
+  if(!('mediaSession' in navigator))return;
+  try{navigator.mediaSession.metadata=new MediaMetadata({title,artist:'Citizenship test practice',album:'2025 civics test'})}catch(e){}
+}
+const RecCls=window.SpeechRecognition||window.webkitSpeechRecognition;
+let micDenied=false,stopListen=null;
+const canListen=()=>!micDenied&&(!!RecCls||!!dict);
+function listenOnce(ms,onText){
+  return new Promise(res=>{
+    let done=false,txt='',quiet=null,hard=null,rec=null;
+    const fin=()=>{if(done)return;done=true;stopListen=null;clearTimeout(quiet);clearTimeout(hard);
+      if(rec){try{rec.stop()}catch(e){}}else if(dict){onHeard=null;dict.stop().catch(()=>{})}
+      setTimeout(()=>res(txt.trim()),rec?0:300)};
+    const got=s=>{txt=s;onText&&onText(s);clearTimeout(quiet);quiet=setTimeout(fin,1600)};
+    hard=setTimeout(fin,ms);stopListen=fin;
+    if(RecCls){
+      try{rec=new RecCls();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
+        rec.onresult=e=>got([...e.results].map(r=>r[0].transcript).join(' '));
+        rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){micDenied=true;renderDrive()}fin()};
+        rec.onend=fin;rec.start();
+      }catch(e){fin()}
+    }else if(dict){heard='';onHeard=got;dict.start().catch(e=>{if(e&&e.code==='not_granted')micDenied=true;fin()})}
+    else fin();
+  });
+}
+function playSrc(src){return new Promise(res=>{au.onended=()=>{au.onended=null;res()};au.src=src;au.play().catch(()=>{})})}
+async function runListen(i){
+  if(i<0)i=0;
+  const tok=++D.run;
+  if(i>=D.list.length){au.pause();D.mode='done';renderDrive();return}
+  D.i=i;D.mode='l';D.phase='q';D.heard='';D.ok=null;D.track=null;
+  const n=D.list[i],q=Q[n-1];setMeta('Question '+n);renderDrive();
+  await playSrc('audio/q'+pad(n)+'-q.mp3');if(tok!==D.run)return;
+  D.phase='listen';renderDrive();
+  const said=await listenOnce(9000,s=>{if(tok===D.run){D.heard=s;renderDrive()}});if(tok!==D.run)return;
+  D.heard=said;D.ok=said?matches(said,answers(q).a,needed(q)):null;
+  if(D.ok!==null)grade(n,D.ok);
+  D.phase='a';renderDrive();
+  await playSrc('audio/fb-'+(D.ok===null?'none':D.ok?'correct':'wrong')+'.mp3');if(tok!==D.run)return;
+  await playSrc('audio/q'+pad(n)+'-a.mp3');if(tok!==D.run)return;
+  runListen(i+1);
+}
+const useListen=()=>$('dListen').checked&&canListen();
+function playQ(i){
+  if(useListen())return runListen(i);
+  D.run++;
+  if(i<0)i=0;
+  if(i>=D.list.length){au.pause();D.mode='done';renderDrive();return}
+  D.i=i;D.mode='q';D.track=null;
+  au.src='audio/q'+pad(D.list[i])+'.mp3';
+  au.play().catch(()=>{});
+  setMeta('Question '+D.list[i]);
+  renderDrive();
+}
+function playTrack(k){
+  D.mode='track';D.track=k;au.src='audio/'+TRACKS[k][1];au.play().catch(()=>{});setMeta(TRACKS[k][0]);keepAwake();renderDrive();
+}
+au.addEventListener('ended',()=>{if(D.mode==='q')playQ(D.i+1);else if(D.mode!=='l')renderDrive()});
+au.addEventListener('play',renderDrive);au.addEventListener('pause',renderDrive);
+au.addEventListener('error',()=>{$('dState').textContent='Audio could not load';});
+function step(d){if(stopListen)stopListen();if(D.mode==='track'){au.currentTime=Math.max(0,au.currentTime+d*20);return}if(!D.list.length)D.list=driveList();playQ(D.i+d)}
+$('dPlay').onclick=()=>{
+  if(D.mode==='track'||(D.list.length&&D.mode!=='done')){if(D.mode==='l'&&D.phase==='listen'){stopListen&&stopListen();return}if(au.paused){au.play().catch(()=>{});keepAwake()}else au.pause();return}
+  D.list=driveList();keepAwake();playQ(0);
+};
+$('dNext').onclick=()=>step(1);$('dPrev').onclick=()=>step(-1);
+$('dSet').onchange=()=>{D.run++;if(stopListen)stopListen();D.list=[];D.i=0;D.mode='q';au.pause();au.removeAttribute('src');renderDrive()};
+$('dMiss').onclick=()=>{grade(D.list[D.i],false);$('dGrade').hidden=true};
+$('dGot').onclick=()=>{grade(D.list[D.i],true);$('dGrade').hidden=true};
+if('mediaSession' in navigator){try{
+  navigator.mediaSession.setActionHandler('play',()=>au.play());
+  navigator.mediaSession.setActionHandler('pause',()=>au.pause());
+  navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
+  navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
+}catch(e){}}
+function renderDrive(){
+  const playing=!au.paused;
+  $('dListenL').hidden=!canListen();
+  $('dListenNote').textContent=canListen()?'With Listen on, she answers out loud after each question and the app says whether she got it right, then reads the answer. Her flashcards update automatically. The screen must stay on while listening.':micDenied?'The microphone was blocked, so questions play without grading.':'This browser does not let the page use the microphone here, so questions play without grading.';
+  $('dPlay').textContent=D.mode==='l'&&D.phase==='listen'?'Listening':playing?'Pause':(D.list.length&&(D.mode==='q'||D.mode==='l'))||D.mode==='track'?'Resume':'Start';
+  $('tracks').innerHTML=TRACKS.map(([name,f],k)=>`<div><span>${esc(name)} · ${Q.filter(q=>q.sec===name).length} questions</span><span><button class="spk" data-k="${k}">${D.mode==='track'&&D.track===k&&playing?'Playing':'Play'}</button> <a href="audio/${f}" target="_blank" rel="noopener">MP3</a></span></div>`).join('');
+  $('tracks').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(D.mode==='track'&&D.track===k&&!au.paused)au.pause();else if(D.mode==='track'&&D.track===k)au.play();else playTrack(k)});
+  if(D.mode==='done'){$('dState').textContent='Finished';$('dPos').textContent='';$('dQ').textContent='All done. Nice work!';$('dA').textContent='Tap Start to go again.';$('dGrade').hidden=true;D.list=[];return}
+  if(D.mode==='track'){$('dState').textContent=playing?'Playing track':'Paused';$('dPos').textContent='';$('dQ').textContent=TRACKS[D.track][0];$('dA').textContent='Back and Skip jump 20 seconds.';$('dGrade').hidden=true;return}
+  if(!D.list.length)return;
+  const q=Q[D.list[D.i]-1];
+  $('dState').textContent=D.mode==='l'&&D.phase==='listen'?'Listening…':D.mode==='l'&&D.phase==='a'&&D.ok!==null?(D.ok?'Correct':'Not quite'):playing?'Playing':'Paused';
+  $('dPos').textContent=`${D.i+1} of ${D.list.length}`;
+  $('dQ').textContent=q.n+'. '+q.q;
+  $('dA').textContent=(D.mode==='l'&&D.heard?'She said: “'+D.heard+'”   ·   ':'')+(D.mode==='l'&&D.phase!=='a'?'':answers(q).a.join(' · '));
+  $('dGrade').hidden=D.mode==='l';
+}
+
+countdown();renderList();show();
+}
+</script>
+</body>
+</html>
