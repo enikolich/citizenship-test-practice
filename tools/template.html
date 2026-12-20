@@ -286,7 +286,8 @@ function matchCore(t,a){
   return hit/words.length>=.6;
 }
 function needed(q){const m=q.q.match(/\b(?:Name|What are) (two|three|five)\b/);return m?{two:2,three:3,five:5}[m[1]]:1}
-function matches(said,ans,need=1){const t=nn(said);return ans.filter(a=>matchOne(t,a)).length>=need}
+function matchedIdx(said,ans){const t=nn(said);return ans.map((a,i)=>matchOne(t,a)?i:-1).filter(i=>i>=0)}
+function matches(said,ans,need=1){return matchedIdx(said,ans).length>=need}
 
 // ---- tabs ----
 const TABS=['study','test','reading','drive','progress'];
@@ -598,7 +599,7 @@ function listenOnce(ms,onText){
     else fin();
   });
 }
-function playSrc(src){return new Promise(res=>{au.onended=()=>{au.onended=null;res()};au.src=src;au.play().catch(()=>{})})}
+function playSrc(src){return new Promise(res=>{const done=()=>{au.onended=au.onerror=null;res()};au.onended=done;au.onerror=done;au.src=src;au.play().catch(()=>{})})}
 async function runListen(i){
   if(i<0)i=0;
   const tok=++D.run;
@@ -608,11 +609,17 @@ async function runListen(i){
   await playSrc('audio/q'+pad(n)+'-q.mp3');if(tok!==D.run)return;
   D.phase='listen';renderDrive();
   const said=await listenOnce(9000,s=>{if(tok===D.run){D.heard=s;renderDrive()}});if(tok!==D.run)return;
-  D.heard=said;D.ok=said?matches(said,answers(q).a,needed(q)):null;
+  const A=answers(q).a,need=needed(q),idx=said?matchedIdx(said,A):[];
+  D.heard=said;D.ok=said?idx.length>=need:null;
   if(D.ok!==null)grade(n,D.ok);
   D.phase='a';renderDrive();
-  await playSrc('audio/fb-'+(D.ok===null?'none':D.ok?'correct':'wrong')+'.mp3');if(tok!==D.run)return;
-  await playSrc('audio/q'+pad(n)+'-a.mp3');if(tok!==D.run)return;
+  const clip=k=>'audio/a/q'+pad(n)+'-'+k+'.mp3';
+  let seq;
+  if(D.ok)seq=['audio/fb-correct2.mp3',...idx.slice(0,need).map(clip)];
+  else if(D.ok===false){const c=Math.min(A.length,Math.max(need,2));seq=[A.length>1?'audio/fb-missed-n.mp3':'audio/fb-missed.mp3',...A.slice(0,c).map((_,k)=>clip(k))]}
+  else seq=['audio/fb-none.mp3','audio/q'+pad(n)+'-a.mp3'];
+  for(const s of seq){await playSrc(s);if(tok!==D.run)return}
+  await playSrc('audio/gap.mp3');if(tok!==D.run)return;
   runListen(i+1);
 }
 const useListen=()=>$('dListen').checked&&canListen();
@@ -651,7 +658,7 @@ if('mediaSession' in navigator){try{
 function renderDrive(){
   const playing=!au.paused;
   $('dListenL').hidden=!canListen();
-  $('dListenNote').textContent=canListen()?'With Listen on, she answers out loud after each question and the app says whether she got it right, then reads the answer. Her flashcards update automatically. The screen must stay on while listening.':micDenied?'The microphone was blocked, so questions play without grading.':'This browser does not let the page use the microphone here, so questions play without grading.';
+  $('dListenNote').textContent=canListen()?'With Listen on, she answers out loud after each question. If she is right, it says “Correct” and repeats her answer. If not, it says “Missed” and reads the correct answers. Her flashcards update automatically. The screen must stay on while listening.':micDenied?'The microphone was blocked, so questions play without grading.':'This browser does not let the page use the microphone here, so questions play without grading.';
   $('dPlay').textContent=D.mode==='l'&&D.phase==='listen'?'Listening':playing?'Pause':(D.list.length&&(D.mode==='q'||D.mode==='l'))||D.mode==='track'?'Resume':'Start';
   $('tracks').innerHTML=TRACKS.map(([name,f],k)=>`<div><span>${esc(name)} · ${Q.filter(q=>q.sec===name).length} questions</span><span><button class="spk" data-k="${k}">${D.mode==='track'&&D.track===k&&playing?'Playing':'Play'}</button> <a href="audio/${f}" target="_blank" rel="noopener">MP3</a></span></div>`).join('');
   $('tracks').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(D.mode==='track'&&D.track===k&&!au.paused)au.pause();else if(D.mode==='track'&&D.track===k)au.play();else playTrack(k)});
@@ -659,7 +666,7 @@ function renderDrive(){
   if(D.mode==='track'){$('dState').textContent=playing?'Playing track':'Paused';$('dPos').textContent='';$('dQ').textContent=TRACKS[D.track][0];$('dA').textContent='Back and Skip jump 20 seconds.';$('dGrade').hidden=true;return}
   if(!D.list.length)return;
   const q=Q[D.list[D.i]-1];
-  $('dState').textContent=D.mode==='l'&&D.phase==='listen'?'Listening…':D.mode==='l'&&D.phase==='a'&&D.ok!==null?(D.ok?'Correct':'Not quite'):playing?'Playing':'Paused';
+  $('dState').textContent=D.mode==='l'&&D.phase==='listen'?'Listening…':D.mode==='l'&&D.phase==='a'&&D.ok!==null?(D.ok?'Correct':'Missed'):playing?'Playing':'Paused';
   $('dPos').textContent=`${D.i+1} of ${D.list.length}`;
   $('dQ').textContent=q.n+'. '+q.q;
   $('dA').textContent=(D.mode==='l'&&D.heard?'She said: “'+D.heard+'”   ·   ':'')+(D.mode==='l'&&D.phase!=='a'?'':answers(q).a.join(' · '));
