@@ -243,21 +243,27 @@ function speaker(){
     ?{a:['Mike Johnson','Johnson'],n:'The new House picks a Speaker on January 3, 2027, before her test. This answer will be updated then, so check again after Jan 3.'}
     :{a:['Hakeem Jeffries','Jeffries'],n:'The new House was expected to elect Hakeem Jeffries on January 3, 2027. Confirm the name at uscis.gov/citizenship/testupdates before the interview.'};
 }
+// Who the question 30 recordings name. Change this when they are recorded again: q030, q030-a, a/q030-*, track-government.
+const SPEAKER_RECORDED='Mike Johnson';
+const speakerChanged=()=>speaker().a[0]!==SPEAKER_RECORDED;
 const answers=q=>q.n===30?speaker():LOCAL[q.n]||{a:q.a,n:q.note||''};
 const isLocal=q=>q.n===30||!!LOCAL[q.n];
 
 // ---- state ----
 const KEY='civics2025.v1';
 let S={v:1,cards:{},tests:[],updated:0};
-try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.v===1)S=r}catch(e){}
+try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.v===1&&r.cards&&Array.isArray(r.tests)){delete r.cards.undefined;S=r}}catch(e){}
 const IV=[0,1,2,4,7,14];
 const card=n=>S.cards[n]||null;
 const status=n=>{const c=card(n);if(!c)return 'new';if(c.last===0)return 'm';return c.b>=4?'k':'l'};
 let saveT,remote=null;
 function save(){S.updated=now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(pushRemote,1500)}
 function grade(n,ok){
+  if(!Q[n-1])return;
   const c=card(n)||{b:0,due:0,r:0,w:0};
-  if(ok){c.b=Math.min(5,c.b+1);c.r++;c.last=1;c.due=now()+IV[c.b]*DAY-36e5}
+  // a right answer before the card is due is extra practice: it counts, but doesn't move the card closer to "known"
+  if(ok&&c.last===1&&c.due>now())c.r++;
+  else if(ok){c.b=Math.min(5,c.b+1);c.r++;c.last=1;c.due=now()+IV[c.b]*DAY-36e5}
   else{c.b=0;c.w++;c.last=0;c.due=now()}
   S.cards[n]=c;save();
 }
@@ -267,6 +273,13 @@ let tts=null;
 function speak(text){
   if(tts){tts.speak(text,{language:'en',rate:.95}).catch(()=>browserSpeak(text));return}
   browserSpeak(text);
+}
+// speaks and resolves when finished, or after a limit in case the browser never says it has finished
+function speakWait(text){
+  return new Promise(res=>{
+    const t=setTimeout(res,8000),fin=()=>{clearTimeout(t);res()};
+    try{const s=speechSynthesis,u=new SpeechSynthesisUtterance(text);s.cancel();u.lang='en-US';u.rate=.9;u.onend=u.onerror=fin;s.speak(u)}catch(e){fin()}
+  });
 }
 function browserSpeak(text){
   try{const s=speechSynthesis;s.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.9;s.speak(u)}catch(e){}
@@ -282,10 +295,48 @@ function micStart(btn){
   dict.start().catch(e=>{if(e&&e.code==='not_granted'){dict=null;document.querySelectorAll('.mic').forEach(b=>b.hidden=true)}});
 }
 function norm(s){return s.toLowerCase().replace(/\[.*?\]/g,'').replace(/[“”"’'.,!?;:]/g,'').replace(/\s+/g,' ').trim()}
-const NUMW=[['four hundred thirty five','435'],['one hundred','100'],['twenty seven','27'],['eighteen','18'],['one','1'],['two','2'],['three','3'],['four','4'],['five','5'],['six','6'],['seven','7'],['eight','8'],['nine','9'],['ten','10']];
-const ORD=[['twenty second','22nd'],['first','1st'],['second','2nd'],['third','3rd'],['fourth','4th'],['tenth','10th'],['fourteenth','14th'],['fifteenth','15th'],['sixteenth','16th'],['nineteenth','19th']];
-function nn(s){s=' '+norm(s.replace(/-/g,' '))+' ';for(const [w,d] of NUMW)s=s.split(' '+w+' ').join(' '+d+' ');for(const [w,d] of ORD)s=s.split(' '+w+' ').join(' '+d+' ');return s}
-const STOP=['the','and','for','that','are','was','with','from','its','they','their','because','with'];
+// spoken numbers, so "six", "seventeen seventy six" and "four hundred and thirty five" match 6, 1776 and 435
+const ONES='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS=['twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+const ORDS='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth'.split(' ');
+const th=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+function spokenNumbers(s){
+  const w=s.split(' '),out=[];
+  for(let i=0;i<w.length;){
+    // a number under 100
+    const small=k=>{
+      const t=TENS.indexOf(w[k]),o=ONES.indexOf(w[k]),d=ORDS.indexOf(w[k]);
+      if(t>=0){
+        const u=ONES.indexOf(w[k+1]),v=ORDS.indexOf(w[k+1]);
+        return u>0&&u<10?[t*10+20+u,k+2]:v>=0&&v<9?[th(t*10+21+v),k+2]:[t*10+20,k+1];
+      }
+      return o>=0?[o,k+1]:d>=0?[th(d+1),k+1]:null;
+    };
+    if(w[i]==='a'&&w[i+1]==='hundred')w[i]='one';
+    const a=small(i);
+    if(!a){out.push(w[i++]);continue}
+    let [v,k]=a;
+    if(typeof v==='number'){
+      const next=j=>{const b=small(j);return b&&typeof b[0]==='number'?b:null};
+      if(w[k]==='hundred'){
+        v*=100;k++;
+        const b=next(w[k]==='and'?k+1:k);
+        if(b){v+=b[0];k=b[1]}
+      }else if(v>12&&v<21){ // years: eighteen seventy, seventeen seventy six
+        const b=next(k);
+        if(b&&b[0]>9){v=v*100+b[0];k=b[1]}
+      }
+    }
+    out.push(v);i=k;
+  }
+  return out.join(' ');
+}
+function nn(s){
+  return ' '+spokenNumbers(norm(s.replace(/-/g,' ')))
+    .replace(/\bww ?(1|2|i|ii)\b/g,'world war $1')
+    .replace(/\b(world war) (i|ii|to|too)\b/g,(m,a,b)=>a+(b==='i'?' 1':' 2'))+' ';
+}
+const STOP=['the','and','for','that','are','was','with','from','its','they','their','because','can','any'];
 function matchOne(t,a){
   const b=a.replace(/\[.*?\]/g,' ').replace(/\((\d+)\)/g,' ');
   return matchCore(t,b.replace(/\(.*?\)/g,' '))||matchCore(t,b.replace(/[()]/g,' '));
@@ -293,18 +344,50 @@ function matchOne(t,a){
 const WEAK=['united','states','us','america','american','americans','people','government','president','law','laws'];
 function matchCore(t,a){
   const core=nn(a).trim();
+  // "vice president" must not count as "president"
+  if(!core.includes('vice'))t=t.replace(/ vice president(?= )/g,'');
+  // an answer that is only a number, or a number of years: the number is enough
+  const num=core.match(/^(\d+)( years)?$/);
+  if(num)return t.includes(' '+num[1]+' ')||(num[1]==='4'&&/^ (for|four)( years)? $/.test(t))||(num[1]==='2'&&/^ (to|too)( years)? $/.test(t));
   const all=core.split(' ').filter(w=>w&&(/\d/.test(w)||w.length>2)&&!STOP.includes(w));
   if(!all.length)return false;
   const strong=all.filter(w=>!WEAK.includes(w));
   const words=strong.length?strong:all;
-  const has=w=>/\d/.test(w)?t.includes(' '+w+' '):t.includes(' '+w.replace(/(es|s)$/,''));
+  const has=w=>/^\d+$/.test(w)?t.includes(' '+w+' ')||t.includes(' '+th(+w)+' '):/\d/.test(w)?t.includes(' '+w+' '):t.includes(' '+w.replace(/(es|s)$/,''));
+  // years, dates, "World War I" and "14th Amendment" are wrong with a different number, however well the rest fits
+  const must=core.match(/\b(\d{2,}|[2-9])\b|\bwar 1\b|\b\d+(st|nd|rd|th)(?= (amendment|president)\b)/g)||[];
+  if(!must.every(m=>has(m.replace('war ',''))))return false;
   const hit=words.filter(has).length,r=hit/words.length;
   return r>=.6||(words.length>=3&&r>=.5);
 }
 function needed(q){const m=q.q.match(/\b(?:Name|What are) (two|three|five)\b/);return m?{two:2,three:3,five:5}[m[1]]:1}
-// extra spoken forms accepted for an answer (question number: [[spoken form, answer index]])
-const ALIAS={23:[['Cantwell',0],['Murray',1]],29:[['DelBene',0],['Del Bene',0],['Del Benny',0]],30:[['Speaker Johnson',0]],57:[['Roberts',0]],61:[['Ferguson',0]],126:[['4th of July',5],['Fourth of July',5],['Christmas',10],['Thanksgiving',9],['New Year',0],['Martin Luther King',1],['Presidents',2],['Washington Birthday',2]],86:[['first president',1]],94:[['16th president',3]],98:[['15th amendment',2]],102:[['19th amendment',2]]};
-function matchedIdx(said,ans,n){const t=nn(said),s=new Set(ans.map((a,i)=>matchOne(t,a)?i:-1).filter(i=>i>=0));(ALIAS[n]||[]).forEach(([w,i])=>{if(i<ans.length&&t.includes(' '+nn(w).trim()+' '))s.add(i)});return [...s].sort((a,b)=>a-b)}
+// Extra spoken forms accepted for an answer (question number: [[spoken form, answer index]]).
+// A pattern is tested against the words she said after numbers are turned into digits.
+const ALIAS={
+  12:[['capitalist',0]],13:[['above the law',3]],
+  16:[[/(?=.*\blegislat)(?=.*\bexecutive)(?=.*\bjudici)/,0],[/(?=.*\b(congress|legislat))(?=.*\b(president|executive))(?=.*\b(court|judici))/,1]],
+  17:[['executive',0]],23:[['Cantwell',0],['Murray',1]],24:[[/\b4 35\b/,0]],29:[['DelBene',0],['Del Bene',0],['Del Benny',0]],30:[['Speaker Johnson',0]],
+  37:[['22nd',0]],57:[['Roberts',0]],61:[['Ferguson',0]],
+  63:[['18',0],['poll tax',1],['women',2],[/\bany race\b|\ball races\b/,3]],
+  65:[['expression',0],['speech',1],['assembly',2],['petition',3],['religion',4],[/\b(arms|guns?)\b/,5]],
+  68:[['born',0],[/\bnaturaliz/,1]],
+  71:[[/\b(its|is) the law\b/,0]],72:[[/\b(its|is) the law\b/,0]],
+  86:[['first president',1]],94:[['16th president',3]],97:[['14th',0]],98:[['15th',2]],100:[['Vietnam',3],['Korea',2]],102:[['19th',2]],
+  103:[[/(?=.*\blongest)(?=.*\brecession)/,0]],104:[['1929',0],['stock market crash',1]],105:[['FDR',0]],
+  118:[['lightbulb',0],[/\bcars?\b/,1]],120:[[/\bnew jersey\b|\bhudson\b/,1]],
+  126:[['4th of July',5],['Christmas',10],['Thanksgiving',9],['New Year',0],['Martin Luther King',1],['Presidents',2],['Washington Birthday',2]]
+};
+// Answers the word matching would wrongly accept.
+const REJECT={105:/\b(theodore|teddy)\b/,119:/\bwashington state\b|\bstate of washington\b/};
+const ONLY_ALIAS=[16]; // must name all three branches, so two out of three is not enough
+function matchedIdx(said,ans,n){
+  let t=nn(said);const s=new Set(),q=Q[n-1];
+  if(q)t=t.replace(nn(q.q),' '); // repeating the question is not an answer
+  if(REJECT[n]&&REJECT[n].test(t))return [];
+  if(!ONLY_ALIAS.includes(n))ans.forEach((a,i)=>{if(matchOne(t,a))s.add(i)});
+  (ALIAS[n]||[]).forEach(([w,i])=>{if(i<ans.length&&(w instanceof RegExp?w.test(t):t.includes(' '+nn(w).trim()+' ')))s.add(i)});
+  return [...s].sort((a,b)=>a-b);
+}
 function matches(said,ans,need=1,n){return matchedIdx(said,ans,n).length>=need}
 
 // ---- tabs ----
@@ -366,6 +449,7 @@ function nextCard(){
     pick=(fresh.length&&Math.random()<.3?any(fresh):any(ready))||any(fresh)||(smart?null:any(p.filter(rested)))||any(due.filter(other));
   }else pick=due.find(other)||fresh[0]||null; // missed and due first, then new
   if(!pick&&p.length&&$('filter').value!=='smart')pick=any(p.filter(other))||p[0];
+  if(!pick)pick=due[0]||null; // the card just missed is the only one left
   if(pick)fcRecent=[...fcRecent,pick.n].slice(-FC_GAP);
   fcCur=pick;fcShown=false;renderCard();
   if(pick&&$('autoSpeak').checked&&userActed)speak(pick.q);
@@ -374,7 +458,7 @@ function nextDueText(){
   const ds=Object.values(S.cards).map(c=>c.due).filter(d=>d>now());
   if(!ds.length)return '';
   const h=Math.round((Math.min(...ds)-now())/36e5);
-  return h<1?'The next review is in under an hour.':h<24?`The next review is due in about ${h} hour${h>1?'s':''}.`:`The next review is due in ${Math.round(h/24)} day${h>=48?'s':''}.`;
+  return h<1?'The next review is in under an hour.':h<24?`The next review is due in about ${h} hour${h>1?'s':''}.`:`The next review is due in ${Math.round(h/24)} day${Math.round(h/24)>1?'s':''}.`;
 }
 function renderCard(){
   const q=fcCur,el=$('fc');
@@ -403,7 +487,7 @@ addEventListener('keydown',e=>{
   userActed=true;
   if(e.target.matches('input,select,textarea')||e.metaKey||e.ctrlKey)return;
   if(!$('v-study').hidden&&fcCur){
-    if(e.key===' '&&!fcShown){e.preventDefault();reveal()}
+    if(e.key===' '&&!fcShown&&!e.target.closest('button,summary,a')){e.preventDefault();reveal()}
     else if(fcShown&&e.key==='1'){grade(fcCur.n,false);nextCard();renderList()}
     else if(fcShown&&e.key==='2'){grade(fcCur.n,true);nextCard();renderList()}
   }
@@ -434,7 +518,7 @@ function renderTest(){
     <p>The officer asks up to <b>20</b> questions out loud and stops as soon as she has <b>12 right</b> (pass) or <b>9 wrong</b>. Questions are picked at random from all 128.</p>
     <p>Each question is read aloud. Answer out loud${dict?' (tap the microphone to have your answer checked)':''}, then tap <b>Show answer</b> and mark whether you got it. Results also count toward flashcard review.</p>
     <div class="row"><button class="pri" id="go">Start mock interview</button></div>`;
-    $('go').onclick=()=>{newTest();renderTest();speakQ()};return;
+    $('go').onclick=()=>{stopDrive();newTest();renderTest();speakQ()};return;
   }
   const right=T.res.filter(Boolean).length,wrong=T.res.length-right;
   const dots=`<div class="prog">${Array.from({length:20},(_,i)=>`<i class="${i<T.res.length?(T.res[i]?'y':'n'):i===T.i?'c':''}"></i>`).join('')}</div>`;
@@ -445,7 +529,7 @@ function renderTest(){
     <p>${right} right and ${wrong} wrong after ${T.res.length} questions. ${pass?'The officer would stop here. Well done!':'In the real test she needs 12 right. The missed questions are now first in flashcard review.'}</p>${dots}
     <h3>Review</h3><div class="list">${T.qs.slice(0,T.res.length).map((n,i)=>{const q=Q[n-1];return `<details><summary><span class="dot ${T.res[i]?'k':'m'}"></span><span><b>${n}.</b> ${esc(q.q)}</span></summary><ul>${answers(q).a.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></details>`}).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="pri" id="again">Take another</button><button id="tostudy">Review missed questions</button></div>`;
-    $('again').onclick=()=>{newTest();renderTest();speakQ()};
+    $('again').onclick=()=>{stopDrive();newTest();renderTest();speakQ()};
     $('tostudy').onclick=()=>{T=null;$('filter').value='smart';fcCur=null;location.hash='study'};
     return;
   }
@@ -507,7 +591,14 @@ let rwMode='r',rwI=Math.random()*RW.length|0,rwState={};
 function wordsOf(s){return norm(s.replace(/D\.C\./g,'DC')).split(' ').filter(Boolean)}
 function diff(target,typed){
   const tw=wordsOf(target),yw=wordsOf(typed);
-  return tw.map((w,i)=>`<span class="${yw[i]===w?'ok':'miss'}">${esc(w)}</span>`).join(' ');
+  // longest common subsequence, so one missing or extra word doesn't mark the rest of the sentence wrong
+  const L=Array.from({length:tw.length+1},()=>Array(yw.length+1).fill(0));
+  for(let i=tw.length-1;i>=0;i--)for(let j=yw.length-1;j>=0;j--)L[i][j]=tw[i]===yw[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  let j=0;
+  return tw.map((w,i)=>{
+    while(j<yw.length&&yw[j]!==w&&L[i][j+1]===L[i][j])j++;
+    const ok=j<yw.length&&yw[j]===w;if(ok)j++;
+    return `<span class="${ok?'ok':'miss'}">${esc(w)}</span>`}).join(' ');
 }
 function renderRW(){
   const el=$('rw'),[rq,wa]=RW[rwI];
@@ -554,8 +645,8 @@ function renderProgress(){
   $('hist').innerHTML=S.tests.length?S.tests.slice().reverse().slice(0,12).map(t=>`<div><span>${new Date(t.d).toLocaleDateString(undefined,{month:'short',day:'numeric'})} · ${t.r} right, ${t.w} wrong</span><b style="color:${t.pass?'var(--ok)':'var(--red)'}">${t.pass?'Passed':'Not yet'}</b></div>`).join(''):'<p class="small">No mock interviews yet.</p>';
 }
 $('xCopy').onclick=()=>{const c='CIV1:'+btoa(JSON.stringify(S));navigator.clipboard.writeText(c).then(()=>$('xMsg').textContent='Copied. Paste it on the other device.',()=>{$('xCode').value=c;$('xCode').select();$('xMsg').textContent='Select and copy the code in the box.'})};
-$('xLoad').onclick=()=>{try{const v=$('xCode').value.trim();const p=JSON.parse(atob(v.replace(/^CIV1:/,'')));if(!p||p.v!==1||!p.cards)throw 0;
-  for(const [n,c] of Object.entries(p.cards)){const m=S.cards[n];if(!m||(c.r+c.w)>(m.r+m.w))S.cards[n]=c}
+$('xLoad').onclick=()=>{try{const v=$('xCode').value.trim();const p=JSON.parse(atob(v.replace(/^CIV1:/,'')));if(!p||p.v!==1||!p.cards||!Array.isArray(p.tests))throw 0;
+  for(const [n,c] of Object.entries(p.cards)){if(!Q[n-1]||!c)continue;const m=S.cards[n];if(!m||(c.r+c.w)>(m.r+m.w))S.cards[n]=c}
   const seen=new Set(S.tests.map(x=>x.d));p.tests.forEach(x=>{if(!seen.has(x.d))S.tests.push(x)});S.tests.sort((a,b)=>a.d-b.d);
   save();$('xCode').value='';$('xMsg').textContent='Progress loaded.';fcCur=null;renderProgress();renderList()}catch(e){$('xMsg').textContent='That code did not work. Copy it again.'}};
 $('reset').onclick=()=>$('resetConf').classList.add('show');
@@ -593,6 +684,7 @@ async function pushRemote(){
 const TRACKS=[['American Government','track-government.mp3'],['American History','track-history.mp3'],['Symbols and Holidays','track-symbols.mp3']];
 const au=$('dAudio');
 let D={list:[],i:0,mode:'q',track:null,run:0},wake=null;
+const GAPS=5; // gap.mp3 repeats that make the usual six-second pause
 const pad=n=>String(n).padStart(3,'0');
 function driveList(){
   const f=$('dSet').value,t=now();
@@ -615,7 +707,12 @@ async function keepAwake(){
   try{wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>wake=null);$('dWakeNote').textContent=''}
   catch(e){$('dWakeNote').textContent='This browser would not keep the screen on. Audio still plays with the screen locked, so this only matters for seeing the questions.'}
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!au.paused)keepAwake()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible')return;
+  countdown();if(!$('v-study').hidden&&!fcCur)nextCard(); // the page may have been open since yesterday
+  if(!au.paused||(D.mode==='l'&&D.phase==='listen'))keepAwake();
+});
+$('dWake').onchange=()=>{if(!$('dWake').checked)wake&&wake.release().catch(()=>{});else if(!au.paused)keepAwake()};
 function setMeta(title){
   if(!('mediaSession' in navigator))return;
   try{navigator.mediaSession.metadata=new MediaMetadata({title,artist:'Citizenship test practice',album:'2025 civics test'})}catch(e){}
@@ -645,14 +742,15 @@ function listenOnce(ms,onText){
     else fin();
   });
 }
-function playSrc(src){return new Promise(res=>{const done=()=>{au.onended=au.onerror=null;res()};au.onended=done;au.onerror=done;au.src=src;au.play().catch(()=>{})})}
+function playSrc(src){return new Promise(res=>{const done=ok=>{au.onended=au.onerror=null;res(ok)};au.onended=()=>done(true);au.onerror=()=>done(false);au.src=src;au.play().catch(()=>{})})}
 async function runListen(i){
   if(i<0)i=0;
   const tok=++D.run;
   if(i>=D.list.length){au.pause();D.mode='done';renderDrive();return}
-  D.i=i;D.mode='l';D.phase='q';lastErr='';D.heard='';D.ok=null;D.track=null;
+  D.i=i;D.mode='l';D.phase='q';D.failed=D.graded=false;lastErr='';D.heard='';D.ok=null;D.track=null;
   const n=D.list[i],q=Q[n-1];setMeta('Question '+n);renderDrive();
-  await playSrc('audio/q'+pad(n)+'-q.mp3');if(tok!==D.run)return;
+  const loaded=await playSrc('audio/q'+pad(n)+'-q.mp3');if(tok!==D.run)return;
+  if(!loaded)return driveFailed();
   D.phase='listen';renderDrive();
   const said=await listenOnce(9000,s=>{if(tok===D.run){D.heard=s;renderDrive()}});if(tok!==D.run)return;
   const A=answers(q).a,need=needed(q),idx=said?matchedIdx(said,A,n):[];
@@ -664,9 +762,12 @@ async function runListen(i){
   if(D.ok)seq=['audio/fb-correct2.mp3',...idx.slice(0,need).map(clip)];
   else if(D.ok===false){const c=Math.min(A.length,Math.max(need,2));seq=[A.length>1?'audio/fb-missed-n.mp3':'audio/fb-missed.mp3',...A.slice(0,c).map((_,k)=>clip(k))]}
   else seq=['audio/fb-none.mp3','audio/q'+pad(n)+'-a.mp3'];
-  for(const s of seq){await playSrc(s);if(tok!==D.run)return}
+  if(n===30&&speakerChanged()){
+    await playSrc(D.ok?'audio/fb-correct2.mp3':D.ok===false?'audio/fb-missed.mp3':'audio/fb-none.mp3');if(tok!==D.run)return;
+    await speakWait(A[0]);if(tok!==D.run)return;
+  }else for(const s of seq){await playSrc(s);if(tok!==D.run)return}
   await playSrc('audio/gap.mp3');if(tok!==D.run)return;
-  runListen(i+1);
+  playQ(i+1); // not runListen, so turning Listen off (or a blocked microphone) takes effect on the next question
 }
 const useListen=()=>$('dListen').checked&&canListen();
 function playQ(i){
@@ -674,49 +775,65 @@ function playQ(i){
   D.run++;
   if(i<0)i=0;
   if(i>=D.list.length){au.pause();D.mode='done';renderDrive();return}
-  D.i=i;D.mode='q';D.track=null;
+  D.i=i;D.mode='q';D.track=null;D.failed=D.graded=D.hold=false;
+  if(D.list[i]===30&&speakerChanged())return playSpeaker(i);
   au.src='audio/q'+pad(D.list[i])+'.mp3';
   au.play().catch(()=>{});
   setMeta('Question '+D.list[i]);
   renderDrive();
 }
+// The recording for question 30 names the old Speaker, so play the question, wait, then speak the current answer.
+async function playSpeaker(i){
+  const tok=D.run;D.hold=true;setMeta('Question 30');renderDrive();
+  const loaded=await playSrc('audio/q030-q.mp3');if(tok!==D.run)return;
+  if(!loaded)return driveFailed();
+  for(let k=0;k<GAPS;k++){await playSrc('audio/gap.mp3');if(tok!==D.run)return}
+  await speakWait('Answer: '+answers(Q[29]).a[0]+'.');if(tok!==D.run)return;
+  await playSrc('audio/gap.mp3');if(tok!==D.run)return;
+  playQ(i+1);
+}
+function driveFailed(){D.run++;D.failed=true;D.mode='q';au.pause();renderDrive()}
+function stopDrive(){D.run++;if(stopListen)stopListen();D.list=[];D.i=0;D.mode='q';D.track=null;D.failed=false;au.onended=au.onerror=null;au.pause();au.removeAttribute('src');renderDrive()}
 function playTrack(k){
+  D.run++;if(stopListen)stopListen();au.onended=au.onerror=null;D.failed=false; // stop any question still in progress
   D.mode='track';D.track=k;au.src='audio/'+TRACKS[k][1];au.play().catch(()=>{});setMeta(TRACKS[k][0]);keepAwake();renderDrive();
 }
-au.addEventListener('ended',()=>{if(D.mode==='q')playQ(D.i+1);else if(D.mode!=='l')renderDrive()});
+au.addEventListener('ended',()=>{if(D.mode==='q'){if(!D.hold&&D.list.length)playQ(D.i+1)}else if(D.mode==='track')stopDrive();else if(D.mode!=='l')renderDrive()});
 au.addEventListener('play',renderDrive);au.addEventListener('pause',renderDrive);
-au.addEventListener('error',()=>{$('dState').textContent='Audio could not load';});
-function step(d){if(stopListen)stopListen();if(D.mode==='track'){au.currentTime=Math.max(0,au.currentTime+d*20);return}if(!D.list.length)D.list=driveList();playQ(D.i+d)}
+au.addEventListener('error',()=>{if(D.mode==='track'||(D.mode==='q'&&!D.hold&&D.list.length)){D.failed=true;au.pause();renderDrive()}});
+function step(d){if(stopListen)stopListen();if(D.mode==='track'){au.currentTime=Math.max(0,au.currentTime+d*20);return}if(!D.list.length){D.list=driveList();keepAwake();return playQ(0)}playQ(D.i+d)}
 $('dPlay').onclick=()=>{
+  if(D.failed)return D.mode==='track'?playTrack(D.track):playQ(D.i);
   if(D.mode==='track'||(D.list.length&&D.mode!=='done')){if(D.mode==='l'&&D.phase==='listen'){stopListen&&stopListen();return}if(au.paused){au.play().catch(()=>{});keepAwake()}else au.pause();return}
   D.list=driveList();keepAwake();playQ(0);
 };
 $('dNext').onclick=()=>step(1);$('dPrev').onclick=()=>step(-1);
-$('dSet').onchange=()=>{D.run++;if(stopListen)stopListen();D.list=[];D.i=0;D.mode='q';au.pause();au.removeAttribute('src');renderDrive()};
-$('dMiss').onclick=()=>{grade(D.list[D.i],false);$('dGrade').hidden=true};
-$('dGot').onclick=()=>{grade(D.list[D.i],true);$('dGrade').hidden=true};
+$('dSet').onchange=stopDrive;
+$('dMiss').onclick=()=>{grade(D.list[D.i],false);D.graded=true;$('dGrade').hidden=true};
+$('dGot').onclick=()=>{grade(D.list[D.i],true);D.graded=true;$('dGrade').hidden=true};
 if('mediaSession' in navigator){try{
   navigator.mediaSession.setActionHandler('play',()=>au.play());
   navigator.mediaSession.setActionHandler('pause',()=>au.pause());
   navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
   navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
 }catch(e){}}
+const IDLE=[$('dQ').textContent,$('dA').textContent];
 function renderDrive(){
   const playing=!au.paused;
   $('dListenL').hidden=!canListen();$('micTest').hidden=IOS_OTHER||(!RecCls&&!dict);
   $('dListenNote').textContent=canListen()?'With Listen on, she answers out loud after each question. If she is right, it says “Correct” and repeats her answer. If not, it says “Missed” and reads the correct answers. Her flashcards update automatically. The screen must stay on while listening.':micExplain()+' Questions play without grading.';
-  $('dPlay').textContent=D.mode==='l'&&D.phase==='listen'?'Listening':playing?'Pause':(D.list.length&&(D.mode==='q'||D.mode==='l'))||D.mode==='track'?'Resume':'Start';
-  $('tracks').innerHTML=TRACKS.map(([name,f],k)=>`<div><span>${esc(name)} · ${Q.filter(q=>q.sec===name).length} questions</span><span><button class="spk" data-k="${k}">${D.mode==='track'&&D.track===k&&playing?'Playing':'Play'}</button> <a href="audio/${f}" target="_blank" rel="noopener">MP3</a></span></div>`).join('');
+  $('dPlay').textContent=D.failed?'Try again':D.mode==='l'&&D.phase==='listen'?'Listening':playing?'Pause':(D.list.length&&(D.mode==='q'||D.mode==='l'))||D.mode==='track'?'Resume':'Start';
+  $('tracks').innerHTML=TRACKS.map(([name,f],k)=>`<div><span>${esc(name)} · ${Q.filter(q=>q.sec===name).length} questions</span><span><button class="spk" data-k="${k}">${D.mode==='track'&&D.track===k&&playing?'Pause':'Play'}</button> <a href="audio/${f}" target="_blank" rel="noopener">MP3</a></span></div>`).join('')+(speakerChanged()?'<p class="small">The American Government track was recorded before January 3, 2027. Its answer to question 30 (the Speaker of the House) is out of date.</p>':'');
   $('tracks').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;if(D.mode==='track'&&D.track===k&&!au.paused)au.pause();else if(D.mode==='track'&&D.track===k)au.play();else playTrack(k)});
   if(D.mode==='done'){$('dState').textContent='Finished';$('dPos').textContent='';$('dQ').textContent='All done. Nice work!';$('dA').textContent='Tap Start to go again.';$('dGrade').hidden=true;D.list=[];return}
-  if(D.mode==='track'){$('dState').textContent=playing?'Playing track':'Paused';$('dPos').textContent='';$('dQ').textContent=TRACKS[D.track][0];$('dA').textContent='Back and Skip jump 20 seconds.';$('dGrade').hidden=true;return}
-  if(!D.list.length)return;
+  if(D.mode==='track'){$('dState').textContent=D.failed?'Audio could not load':playing?'Playing track':'Paused';$('dPos').textContent='';$('dQ').textContent=TRACKS[D.track][0];$('dA').textContent='Back and Skip jump 20 seconds.';$('dGrade').hidden=true;return}
+  if(!D.list.length){$('dState').textContent='Ready';$('dPos').textContent='';[$('dQ').textContent,$('dA').textContent]=IDLE;$('dGrade').hidden=true;return}
   const q=Q[D.list[D.i]-1];
-  $('dState').textContent=D.mode==='l'&&D.phase==='listen'?'Listening…':D.mode==='l'&&D.phase==='a'&&D.ok!==null?(D.ok?'Correct':'Missed'):playing?'Playing':'Paused';
+  $('dState').textContent=D.failed?'Audio could not load':D.mode==='l'&&D.phase==='listen'?'Listening…':D.mode==='l'&&D.phase==='a'&&D.ok!==null?(D.ok?'Correct':'Missed'):playing?'Playing':'Paused';
   $('dPos').textContent=`${D.i+1} of ${D.list.length}`;
   $('dQ').textContent=q.n+'. '+q.q;
   $('dA').textContent=(D.mode==='l'&&D.phase==='a'&&D.ok===null&&lastErr&&ERR[lastErr]?'Microphone: '+ERR[lastErr]+'   ·   ':'')+(D.mode==='l'&&D.heard?'She said: “'+D.heard+'”   ·   ':'')+(D.mode==='l'&&D.phase!=='a'?'':answers(q).a.join(' · '));
-  $('dGrade').hidden=D.mode==='l';
+  $('dGrade').hidden=D.mode==='l'||D.graded;
 }
 
 $('micTest').onclick=async()=>{
@@ -727,6 +844,7 @@ $('micTest').onclick=async()=>{
   $('micMsg').textContent=said?'It works! Heard: “'+said+'”':(ERR[lastErr]||'Nothing was heard. Check that the microphone is allowed for this site, then try again.')+(lastErr?' (code: '+lastErr+')':'');
   renderDrive();
 };
+window.civics={Q,answers,needed,matches,matchedIdx}; // used by tests/
 countdown();renderList();show();
 }
 </script>
