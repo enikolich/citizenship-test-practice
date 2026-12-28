@@ -2,7 +2,6 @@
 // Test answers are never typed here. Each entry lists its question numbers (q), and the
 // page shows the official question and answers from the main question list.
 // Every date and statement was checked against the linked source (s).
-// img: file in timeline/, alt text, credit, and the link to the picture's own page.
 (() => {
 const NA = 'https://www.archives.gov/milestone-documents/', NPS = 'https://www.nps.gov/';
 const S = {
@@ -128,11 +127,106 @@ const ERAS = [
     { id: 'iraq', y: '2003–2011', d: 'March 2003 – December 2011', t: 'War in Iraq', x: 'The U.S.-led war began in March 2003 and officially ended in December 2011.', q: [116], s: [S.crs] }
   ]]
 ];
-window.TIMELINE = { PEOPLE, ERAS };
+// Pictures, from Wikimedia Commons, saved in timeline/<id>.jpg (people are p-<id>). u is the page name on Commons.
+const IMG = {
+  "p-franklin": {"w": 420, "h": 517, "cap": "Painted about 1785.", "by": "Public domain", "u": "File:Joseph_Siffrein_Duplessis_-_Benjamin_Franklin_-_Google_Art_Project.jpg"},
+  "p-washington": {"w": 420, "h": 510, "cap": "Painted by Gilbert Stuart.", "by": "Public domain", "u": "File:Gilbert_Stuart_Williamstown_Portrait_of_George_Washington.jpg"},
+  "p-jefferson": {"w": 420, "h": 501, "cap": "Painted in 1800.", "by": "Public domain", "u": "File:Official_Presidential_portrait_of_Thomas_Jefferson_(by_Rembrandt_Peale,_1800).jpg"},
+  "p-jay": {"w": 420, "h": 543, "cap": "Painted in 1794.", "by": "Public domain", "u": "File:John_Jay_(Gilbert_Stuart_portrait).jpg"},
+  "p-madison": {"w": 420, "h": 511, "cap": "Painted in 1816.", "by": "Public domain", "u": "File:James_Madison.jpg"},
+  "p-hamilton": {"w": 420, "h": 521, "cap": "Painted in 1806, after his death.", "by": "Public domain", "u": "File:Alexander_Hamilton_(NPG).jpg"},
+  "p-mott": {"w": 394, "h": 560, "cap": "Photo, 1870s.", "by": "Public domain", "u": "File:Lucretia_Mott,_signed_photo,_by_F._Gutekunst.jpg"},
+  "p-truth": {"w": 404, "h": 560, "cap": "Photo, about 1870.", "by": "Public domain", "u": "File:Sojourner_Truth,_1870_(cropped,_restored).jpg"},
+  "p-lincoln": {"w": 420, "h": 541, "cap": "Photo, 1863.", "by": "Public domain", "u": "File:Abraham_Lincoln_O-77_matte_collodion_print.jpg"},
+  "p-stanton": {"w": 308, "h": 450, "cap": "Photo, about 1880.", "by": "Public domain", "u": "File:Elizabeth_Stanton.jpg"},
+  "p-stone": {"w": 420, "h": 518, "cap": "Photo, between 1840 and 1860.", "by": "Public domain", "u": "File:Sm_lucy_stone_3d02055r.jpg"},
+  "p-anthony": {"w": 420, "h": 538, "cap": "Photo, 1890.", "by": "Public domain", "u": "File:SB_Anthony_from_RoRaWW.jpg"},
+  "p-tubman": {"w": 420, "h": 560, "cap": "Photo, 1868 or 1869.", "by": "Public domain", "u": "File:Carte-de-visite_portrait_of_Harriet_Tubman_(cropped).jpg"},
+  "p-fdr": {"w": 420, "h": 560, "cap": "Photo, 1944.", "by": "Leon Perskie, CC BY 2.0", "u": "File:FDR-1944-Campaign-Portrait_(3x4_retouched,_cropped).jpg"},
+  "p-eisenhower": {"w": 420, "h": 525, "cap": "Photo, 1959.", "by": "Public domain", "u": "File:Dwight_D._Eisenhower,_official_photo_portrait,_May_29,_1959.jpg"},
+  "p-king": {"w": 420, "h": 560, "cap": "Photo, 1966.", "by": "Public domain", "u": "File:Martin_Luther_King,_Jr._and_Lyndon_Johnson_(cropped).jpg"},
+  "native": {"w": 617, "h": 800, "cap": "A Native village in what is now North Carolina, painted in 1585 by John White, an English artist.", "by": "Public domain", "u": "File:North_carolina_algonkin-dorf.jpg", "alt": "Painting of an American Indian village with houses, fields, and people"},
+  "africans": {"w": 500, "h": 524, "cap": "An artist’s idea of the event, drawn long afterward for a 1910 book.", "by": "Public domain", "u": "File:The_Leading_Facts_of_American_History_(1910)_-_The_First_Negro_Slaves_Brought_to_Virginia.png", "alt": "Drawing of captive Africans being brought ashore in Virginia"},
+  "mayflower": {"w": 800, "h": 563, "cap": "Painted long after the event.", "by": "Public domain", "u": "File:The_Mayflower_Compact_1620_cph.3g07155.jpg", "alt": "Painting of colonists signing the Mayflower Compact on the ship"},
+  "taxes": {"w": 800, "h": 771, "cap": "A proof sheet of one-penny tax stamps, 1765.", "by": "Public domain", "u": "File:Proof_sheet_of_one_penny_stamps_Stamp_Act_1765.jpg", "alt": "Sheet of British one-penny Stamp Act stamps"},
+  "massacre": {"w": 710, "h": 800, "cap": "Paul Revere’s 1770 print.", "by": "Public domain", "u": "File:The_Boston_Massacre_MET_DT2086.jpg", "alt": "Print of British soldiers firing at a crowd in Boston"},
+  "teaparty": {"w": 800, "h": 488, "cap": "Printed in 1846, more than 70 years later.", "by": "Public domain", "u": "File:Boston_Tea_Party_Currier_colored.jpg", "alt": "Print of colonists throwing tea chests from ships into Boston Harbor"},
+  "coercive": {"w": 800, "h": 519, "cap": "A 1774 political cartoon. The woman stands for America, forced to drink tea.", "by": "Public domain", "u": "File:The_able_doctor,_or_America_swallowing_the_bitter_draught_(NYPL_Hades-248165-425086).jpg", "alt": "Cartoon of British leaders forcing tea into the mouth of a woman who stands for America"},
+  "war": {"w": 800, "h": 623, "cap": "The fighting at Lexington, in a 1775 print.", "by": "Public domain", "u": "File:Battle_of_Lexington_Detail.jpg", "alt": "Print of British soldiers firing on colonists at Lexington"},
+  "bunker": {"w": 800, "h": 527, "cap": "Painted by John Trumbull in 1786.", "by": "Public domain", "u": "File:The_Battle_of_Bunker%27s_Hill_Bridgeman_Images.jpg", "alt": "Painting of soldiers fighting at the Battle of Bunker Hill"},
+  "post": {"w": 711, "h": 800, "cap": "Franklin, painted in 1778.", "by": "Public domain", "u": "File:Benjamin_Franklin_by_Joseph-Siffred_Duplessis.jpg", "alt": "Painting of Benjamin Franklin"},
+  "varights": {"w": 686, "h": 800, "cap": "George Mason, who wrote it.", "by": "Public domain", "u": "File:George_Mason.jpg", "alt": "Painting of George Mason"},
+  "declaration": {"w": 800, "h": 525, "cap": "Leaders present the Declaration to Congress. Painted in 1819.", "by": "Public domain", "u": "File:Declaration_of_Independence_(1819),_by_John_Trumbull.jpg", "alt": "Painting of Jefferson, Franklin, and others presenting the Declaration of Independence to Congress"},
+  "trenton": {"w": 800, "h": 513, "cap": "Painted in 1851, 75 years later.", "by": "Public domain", "u": "File:Washington_Crossing_the_Delaware_by_Emanuel_Leutze,_MMA-NYC,_1851.jpg", "alt": "Painting of George Washington standing in a boat crossing an icy river with soldiers"},
+  "saratoga": {"w": 800, "h": 530, "cap": "Painted by John Trumbull in 1821.", "by": "Public domain", "u": "File:Surrender_of_General_Burgoyne.jpg", "alt": "Painting of a British general surrendering to an American general at Saratoga"},
+  "valley": {"w": 800, "h": 634, "cap": "Washington and the French officer Lafayette. Painted in 1907.", "by": "Public domain", "u": "File:Washington_and_Lafayette_at_Valley_Forge.jpg", "alt": "Painting of Washington and Lafayette on horses in the snow with soldiers at Valley Forge"},
+  "articles": {"w": 496, "h": 800, "cap": "The first page of the document.", "by": "Public domain", "u": "File:Articles_page1.jpg", "alt": "First page of the Articles of Confederation"},
+  "yorktown": {"w": 800, "h": 528, "cap": "Painted by John Trumbull in 1820.", "by": "Public domain", "u": "File:Surrender_of_Lord_Cornwallis.jpg", "alt": "Painting of the British army surrendering between lines of French and American soldiers"},
+  "paris": {"w": 800, "h": 622, "cap": "An unfinished painting of the American negotiators.", "by": "Public domain", "u": "File:Treaty_of_Paris_by_Benjamin_West_1783.jpg", "alt": "Unfinished painting of American negotiators including John Jay, John Adams, and Benjamin Franklin"},
+  "religion": {"w": 600, "h": 800, "cap": "Jefferson’s grave. The stone names him as the author of this law.", "by": "Public domain", "u": "File:Thomas_Jefferson%27s_Grave_Site.jpg", "alt": "The stone marker at Thomas Jefferson’s grave"},
+  "compromise": {"w": 530, "h": 700, "cap": "Roger Sherman of Connecticut, one of the men who designed the compromise.", "by": "Public domain", "u": "File:Roger_Sherman_1721-1793_by_Ralph_Earl.jpeg", "alt": "Painting of Roger Sherman"},
+  "constitution": {"w": 800, "h": 516, "cap": "Painted in 1940. Washington stands at the right.", "by": "Public domain", "u": "File:Scene_at_the_Signing_of_the_Constitution_of_the_United_States.jpg", "alt": "Painting of delegates signing the Constitution as George Washington stands on a platform"},
+  "federalist": {"w": 432, "h": 700, "cap": "Title page of the first book edition, 1788.", "by": "Public domain", "u": "File:The_Federalist_(1st_ed,_1788,_vol_I,_title_page)_-_02.jpg", "alt": "Title page of The Federalist, 1788"},
+  "first": {"w": 800, "h": 529, "cap": "Painted about 100 years later.", "by": "Public domain", "u": "File:Ramon_Elorriaga_-_Inauguration_of_George_Washington.jpg", "alt": "Painting of George Washington taking the oath of office"},
+  "bank": {"w": 800, "h": 623, "cap": "The bank’s building in Philadelphia.", "by": "Public domain", "u": "File:First_Bank_of_the_United_States,_Philadelphia,_Pennsylvania_LCCN2011633532_(edited).jpg", "alt": "Photo of the First Bank of the United States building, with tall columns"},
+  "rights": {"w": 752, "h": 800, "cap": "The original document at the National Archives. It lists 12 amendments, and 10 were approved in 1791.", "by": "Public domain", "u": "File:Bill_of_Rights_-_DPLA_-_a65f6d0b6210c18d17c596908ebcf270_(page_1).jpg", "alt": "The original handwritten Bill of Rights"},
+  "louisiana": {"w": 800, "h": 563, "cap": "The land bought from France, on a map with today’s states.", "by": "William Morris, CC BY-SA 4.0", "u": "File:Louisiana_Purchase.png", "alt": "Map of the United States with the Louisiana Purchase highlighted"},
+  "1812": {"w": 800, "h": 618, "cap": "The American ship USS Constitution fights a British ship in 1812.", "by": "Public domain", "u": "File:Thomas_Birch_-_Engagement_Between_the_%22Constitution%22_and_the_%22Guerri%C3%A8re%22.jpg", "alt": "Painting of two warships fighting at sea"},
+  "banner": {"w": 800, "h": 586, "cap": "The attack on Fort McHenry.", "by": "Public domain", "u": "File:Ft._Henry_bombardement_1814.jpg", "alt": "Print of British ships firing on Fort McHenry"},
+  "uva": {"w": 800, "h": 579, "cap": "The Rotunda at the university, in 2006.", "by": "Public domain", "u": "File:University_of_Virginia_Rotunda_2006.jpg", "alt": "Photo of the domed Rotunda building at the University of Virginia"},
+  "mexican": {"w": 800, "h": 520, "cap": "The U.S. Army enters Mexico City in 1847.", "by": "Public domain", "u": "File:Nebel_Mexican_War_12_Scott_in_Mexico_City_(cropped).jpg", "alt": "Print of American soldiers entering the main square of Mexico City"},
+  "seneca": {"w": 500, "h": 582, "cap": "Elizabeth Cady Stanton in 1848 with two of her sons.", "by": "Public domain", "u": "File:ElizabethCadyStanton-1848-Daniel-Henry.jpg", "alt": "Photo of Elizabeth Cady Stanton with two young sons"},
+  "sumter": {"w": 800, "h": 514, "cap": "An 1861 print of the attack.", "by": "Public domain", "u": "File:Bombardment_of_Fort_Sumter.jpg", "alt": "Print of Fort Sumter under attack and burning"},
+  "antietam": {"w": 800, "h": 577, "cap": "Printed in 1887.", "by": "Public domain", "u": "File:Thure_de_Thulstrup_-_Battle_of_Antietam.jpg", "alt": "Painting of soldiers fighting at the Battle of Antietam"},
+  "emancipation": {"w": 800, "h": 488, "cap": "Lincoln reads a first version to his Cabinet. Painted in 1864.", "by": "Public domain", "u": "File:Emancipation_proclamation.jpg", "alt": "Painting of President Lincoln and his Cabinet around a table"},
+  "gettysburg": {"w": 800, "h": 560, "cap": "Printed in 1887.", "by": "Public domain", "u": "File:Thure_de_Thulstrup_-_L._Prang_and_Co._-_Battle_of_Gettysburg_-_Restoration_by_Adam_Cuerden_(cropped).jpg", "alt": "Painting of soldiers and an officer on horseback at the Battle of Gettysburg"},
+  "vicksburg": {"w": 800, "h": 586, "cap": "An attack during the siege. Printed in 1888.", "by": "Public domain", "u": "File:Thure_de_Thulstrup_-_Siege_of_Vicksburg_-_Assault_on_Fort_Hill.jpg", "alt": "Painting of Union soldiers attacking a fort at Vicksburg"},
+  "address": {"w": 800, "h": 653, "cap": "A photo from that day. Lincoln is in the crowd near the center.", "by": "Public domain", "u": "File:Lincolnatgettysburg.jpg", "alt": "Photo of a large crowd at Gettysburg with President Lincoln near the center"},
+  "sherman": {"w": 800, "h": 525, "cap": "Printed about 1868.", "by": "Public domain", "u": "File:F.O.C._Darley_and_Alexander_Hay_Ritchie_-_Sherman%27s_March_to_the_Sea.jpg", "alt": "Engraving of Sherman’s soldiers destroying railroad tracks as they march"},
+  "appomattox": {"w": 800, "h": 487, "cap": "Lee and Grant.", "by": "Public domain", "u": "File:General_Robert_E._Lee_surrenders_at_Appomattox_Court_House_1865.jpg", "alt": "Painting of General Lee and General Grant at the surrender"},
+  "assassination": {"w": 800, "h": 748, "cap": "An artist’s picture, made about 1900.", "by": "Public domain", "u": "File:Lincoln_assassination_slide_c1900_-_Restoration.jpg", "alt": "Picture of John Wilkes Booth shooting President Lincoln in a theater"},
+  "juneteenth": {"w": 800, "h": 623, "cap": "A Juneteenth celebration in Texas in 1900.", "by": "Public domain", "u": "File:Emancipation_Day_celebration_-_1900-06-19.jpg", "alt": "Photo of Black Texans dressed up for a Juneteenth celebration in 1900"},
+  "a13": {"w": 719, "h": 800, "cap": "The House of Representatives celebrates passing the amendment, in an 1865 newspaper.", "by": "Public domain", "u": "File:AdoptionOf13thAmendment.jpg", "alt": "Drawing of a cheering crowd in the House of Representatives"},
+  "a14": {"w": 611, "h": 800, "cap": "The original document at the National Archives.", "by": "Public domain", "u": "File:14th_Amendment_Pg1of2_AC.jpg", "alt": "First page of the 14th Amendment"},
+  "a15": {"w": 800, "h": 652, "cap": "An 1870 print that celebrated the amendment.", "by": "Public domain", "u": "File:15th-amendment-celebration-1870.jpg", "alt": "Print of a parade and scenes of Black Americans’ lives celebrating the 15th Amendment"},
+  "bulb": {"w": 534, "h": 800, "cap": "One of Edison’s early light bulbs.", "by": "Terren, CC BY 2.0", "u": "File:Edison_Carbon_Bulb.jpg", "alt": "Photo of an early Edison light bulb"},
+  "liberty": {"w": 630, "h": 800, "cap": "Painted in 1886.", "by": "Public domain", "u": "File:EdwardMoran-UnveilingTheStatueofLiberty1886Large.jpg", "alt": "Painting of ships and smoke around the new Statue of Liberty"},
+  "spanish": {"w": 800, "h": 431, "cap": "Theodore Roosevelt’s soldiers, the Rough Riders, attack in Cuba.", "by": "Public domain", "u": "File:Charge_of_the_Rough_Riders_at_San_Juan_Hill.JPG", "alt": "Painting of American soldiers charging up a hill in Cuba"},
+  "flight": {"w": 800, "h": 518, "cap": "The first flight. Orville is flying, and Wilbur is at the right.", "by": "Public domain", "u": "File:First_flight2.jpg", "alt": "Photo of the Wright brothers’ airplane just off the ground"},
+  "a16": {"w": 529, "h": 800, "cap": "The original document at the National Archives.", "by": "Public domain", "u": "File:16th_Amendment_Pg1of1_AC.jpg", "alt": "The 16th Amendment document"},
+  "assembly": {"w": 800, "h": 578, "cap": "Ford workers in 1913.", "by": "Public domain", "u": "File:Ford_assembly_line_-_1913_(restored).jpg", "alt": "Photo of workers building cars on Ford’s assembly line"},
+  "ww1": {"w": 800, "h": 578, "cap": "American soldiers in France in 1918.", "by": "Public domain", "u": "File:AEF_marching_in_France.jpg", "alt": "Photo of American soldiers marching in France"},
+  "a19": {"w": 800, "h": 499, "cap": "Women march in New York in 1917 to demand the vote.", "by": "Public domain", "u": "File:Suffragists_Parade_Down_Fifth_Avenue,_1917.JPG", "alt": "Photo of women marching with large signs for the right to vote"},
+  "crash": {"w": 561, "h": 800, "cap": "A crowd outside the New York Stock Exchange in 1929.", "by": "Public domain", "u": "File:Crowd_outside_nyse.jpg", "alt": "Photo of a crowd on the street outside the New York Stock Exchange"},
+  "fdrpres": {"w": 800, "h": 583, "cap": "Roosevelt takes the oath of office.", "by": "Public domain", "u": "File:Flickr_-_USCapitol_-_Franklin_D._Roosevelt%27s_First_Inauguration.jpg", "alt": "Photo of Franklin Roosevelt’s first inauguration at the Capitol"},
+  "pearl": {"w": 800, "h": 568, "cap": "Taken from a Japanese plane during the attack.", "by": "Public domain", "u": "File:Attack_on_Pearl_Harbor_Japanese_planes_view.jpg", "alt": "Aerial photo of ships in Pearl Harbor under attack"},
+  "dday": {"w": 800, "h": 644, "cap": "American soldiers land in France on D-Day.", "by": "Public domain", "u": "File:Into_the_Jaws_of_Death_23-0455M_edit.jpg", "alt": "Photo of soldiers leaving a landing boat and wading to the beach"},
+  "ww2end": {"w": 800, "h": 627, "cap": "Japanese officials on the U.S. ship Missouri, September 2, 1945.", "by": "Public domain", "u": "File:Surrender_of_Japan_-_USS_Missouri_(restored).jpg", "alt": "Photo of Japanese officials standing on the deck of the USS Missouri at the surrender"},
+  "coldwar": {"w": 800, "h": 554, "cap": "East Germans build the Berlin Wall in 1961. The wall became a symbol of the Cold War.", "by": "Public domain", "u": "File:Berlin_Wall_1961-11-20.jpg", "alt": "Photo of workers building the Berlin Wall"},
+  "korea": {"w": 800, "h": 600, "cap": "A Korean girl and her brother pass a tank in 1951.", "by": "Public domain", "u": "File:KoreanWarRefugeeWithBaby_(cropped).jpg", "alt": "Photo of a girl carrying her little brother past a tank"},
+  "a22": {"w": 563, "h": 800, "cap": "The original document at the National Archives.", "by": "Public domain", "u": "File:22nd_Amendment_Pg1of1_AC.jpg", "alt": "The 22nd Amendment document"},
+  "boycott": {"w": 800, "h": 523, "cap": "The bus on which Rosa Parks refused to give up her seat, now in a museum.", "by": "Rmhermen, CC BY-SA 3.0", "u": "File:Rosa_Parks_Bus.jpg", "alt": "Photo of a 1950s Montgomery city bus in a museum"},
+  "highway": {"w": 710, "h": 800, "cap": "A new Interstate highway in California in 1957.", "by": "Public domain", "u": "File:CA_58_I5_FHWA_1957_5776_14.jpg", "alt": "Aerial photo of a new freeway in California"},
+  "fifty": {"w": 760, "h": 400, "cap": "Today’s flag, with one star for each state.", "by": "Public domain", "u": "File:Flag_of_the_United_States.svg", "alt": "The flag of the United States with 50 stars and 13 stripes"},
+  "march": {"w": 524, "h": 800, "cap": "The crowd, seen from the Lincoln Memorial.", "by": "Public domain", "u": "File:Civil_rights_march_on_Washington,_D.C._from_Lincoln_(cropped).jpg", "alt": "Photo of a huge crowd around the Reflecting Pool with the Washington Monument behind"},
+  "a24": {"w": 538, "h": 800, "cap": "The original document.", "by": "Public domain", "u": "File:24th_Amendment_Pg1of1_AC.jpg", "alt": "The 24th Amendment document"},
+  "cra": {"w": 800, "h": 536, "cap": "President Johnson signs the Civil Rights Act. Martin Luther King, Jr. stands behind him.", "by": "Public domain", "u": "File:Lyndon_Johnson_signing_Civil_Rights_Act,_July_2,_1964.jpg", "alt": "Photo of President Johnson signing a law while Martin Luther King, Jr. and others watch"},
+  "vietnam": {"w": 800, "h": 517, "cap": "U.S. Army helicopters in Vietnam in 1966.", "by": "Public domain", "u": "File:UH-1D_helicopters_in_Vietnam_1966.jpg", "alt": "Photo of Army helicopters and soldiers in a field in Vietnam"},
+  "moon": {"w": 791, "h": 800, "cap": "Buzz Aldrin on the moon, photographed by Neil Armstrong.", "by": "Public domain", "u": "File:A_Man_on_the_Moon,_AS11-40-5903_(cropped).jpg", "alt": "Photo of astronaut Buzz Aldrin standing on the moon"},
+  "a26": {"w": 536, "h": 800, "cap": "The original document.", "by": "Public domain", "u": "File:26th_Amendment_Pg1of1_AC.jpg", "alt": "The 26th Amendment document"},
+  "gulf": {"w": 800, "h": 510, "cap": "U.S. planes over burning Kuwaiti oil wells in 1991.", "by": "Public domain", "u": "File:USAF_F-16A_F-15C_F-15E_Desert_Storm_edit2.jpg", "alt": "Photo of U.S. fighter jets flying over burning oil wells"},
+  "sept11": {"w": 800, "h": 522, "cap": "The Pentagon, three days after the attack.", "by": "Public domain", "u": "File:Aerial_view_of_the_Pentagon_during_rescue_operations_post-September_11_attack.JPEG", "alt": "Aerial photo of the damaged Pentagon building"},
+  "afghan": {"w": 800, "h": 533, "cap": "U.S. soldiers in Afghanistan in 2011.", "by": "Public domain", "u": "File:U.S._Army_firefight_in_Kunar.jpg", "alt": "Photo of U.S. soldiers in Afghanistan"},
+  "iraq": {"w": 800, "h": 522, "cap": "U.S. tanks in Baghdad in 2003.", "by": "Public domain", "u": "File:UStanks_baghdad_2003.JPEG", "alt": "Photo of U.S. Army tanks in Baghdad"}
+};
+window.TIMELINE = { IMG, PEOPLE, ERAS };
 
 let api, view = 'events';
 const root = () => document.getElementById('v-timeline');
-const pic = (o, cls) => o.img ? `<figure class="${cls}"><img src="timeline/${o.img.f}" alt="${api.esc(o.img.alt)}" width="${o.img.w}" height="${o.img.h}" loading="lazy" decoding="async"><figcaption>${o.img.cap ? api.esc(o.img.cap) + ' ' : ''}<a href="${o.img.u}" target="_blank" rel="noopener">${api.esc(o.img.by)}</a></figcaption></figure>` : '';
+const pic = (id, cls, name) => {
+  const m = IMG[id], { esc } = api;
+  return m ? `<figure class="${cls}"><img src="timeline/${id}.jpg" alt="${esc(m.alt || 'Portrait of ' + name)}" width="${m.w}" height="${m.h}" loading="lazy" decoding="async"><figcaption>${esc(m.cap)} <a href="https://commons.wikimedia.org/wiki/${esc(m.u)}" target="_blank" rel="noopener">${esc(m.by)}</a></figcaption></figure>` : '';
+};
 function tests(o) {
   const { Q, answers, esc } = api;
   return `<details class="tl-q"><summary>On the test: ${o.q.length} question${o.q.length > 1 ? 's' : ''}</summary>${o.q.map(n => { const q = Q.find(x => x.n === n); return `<div><b>${n}. ${esc(q.q)}</b><ul>${answers(q).a.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>`; }).join('')}</details>
@@ -140,12 +234,12 @@ function tests(o) {
 }
 function eventCard(e) {
   const { esc } = api;
-  return `<li class="tl-e" id="tl-${e.id}"><div class="tl-y">${esc(e.y)}</div><article class="card">${pic(e, 'tl-pic')}<h4>${esc(e.t)}</h4>${e.d ? `<p class="tl-d">${esc(e.d)}</p>` : ''}<p>${esc(e.x)}</p>${e.p ? `<div class="tl-people">${e.p.map(k => `<button data-person="${k}">${esc(PEOPLE[k].n)}</button>`).join('')}</div>` : ''}${tests(e)}</article></li>`;
+  return `<li class="tl-e" id="tl-${e.id}"><div class="tl-y">${esc(e.y)}</div><article class="card">${pic(e.id, 'tl-pic')}<h4>${esc(e.t)}</h4>${e.d ? `<p class="tl-d">${esc(e.d)}</p>` : ''}<p>${esc(e.x)}</p>${e.p ? `<div class="tl-people">${e.p.map(k => `<button data-person="${k}">${esc(PEOPLE[k].n)}</button>`).join('')}</div>` : ''}${tests(e)}</article></li>`;
 }
 function personCard(k) {
   const { esc } = api, p = PEOPLE[k];
   const ev = ERAS.flatMap(([, l]) => l).filter(e => e.p && e.p.includes(k));
-  return `<article class="card tl-p" id="tl-p-${k}" tabindex="-1">${pic(p, 'tl-face')}<div><h4>${esc(p.n)}</h4><p class="tl-d">${esc(p.d)}</p><p>${esc(p.x)}</p>${ev.length ? `<div class="tl-people">${ev.map(e => `<button data-event="${e.id}">${esc(e.y)}: ${esc(e.t)}</button>`).join('')}</div>` : ''}${tests(p)}</div></article>`;
+  return `<article class="card tl-p" id="tl-p-${k}" tabindex="-1">${pic('p-' + k, 'tl-face', p.n)}<div><h4>${esc(p.n)}</h4><p class="tl-d">${esc(p.d)}</p><p>${esc(p.x)}</p>${ev.length ? `<div class="tl-people">${ev.map(e => `<button data-event="${e.id}">${esc(e.y)}: ${esc(e.t)}</button>`).join('')}</div>` : ''}${tests(p)}</div></article>`;
 }
 function draw() {
   const { esc } = api;
