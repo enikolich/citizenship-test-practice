@@ -89,6 +89,7 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
 @media(max-width:520px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat b{font-size:22px}.card{padding:16px}nav a{padding:10px 6px;font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
 </style>
+<link rel="stylesheet" href="timeline.css?v=1">
 </head>
 <body>
 <header><div class="hin">
@@ -101,6 +102,7 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
     <a href="#test" data-t="test"><span class="lg">Interview</span><span class="sh">Interview</span></a>
     <a href="#reading" data-t="reading"><span class="lg">Read &amp; write</span><span class="sh">Read</span></a>
     <a href="#drive" data-t="drive">Drive</a>
+    <a href="#timeline" data-t="timeline"><span class="lg">Timeline</span><span class="sh">History</span></a>
     <a href="#progress" data-t="progress">Progress</a>
   </nav>
 </div></header>
@@ -175,6 +177,8 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
   <audio id="dAudio" preload="auto"></audio>
 </section>
 
+<section id="v-timeline" hidden></section>
+
 <section id="v-progress" hidden>
   <div class="card">
     <div class="meta"><span>Questions known</span><span id="pctTxt"></span></div>
@@ -207,6 +211,7 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
 </section>
 </main>
 
+<script src="timeline.js?v=1"></script>
 <script>
 const Q=__DATA__;
 </script>
@@ -303,7 +308,7 @@ function matchedIdx(said,ans,n){const t=nn(said),s=new Set(ans.map((a,i)=>matchO
 function matches(said,ans,need=1,n){return matchedIdx(said,ans,n).length>=need}
 
 // ---- tabs ----
-const TABS=['study','test','reading','drive','progress'];
+const TABS=['study','test','reading','drive','timeline','progress'];
 function show(){
   const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'study';
   TABS.forEach(x=>$('v-'+x).hidden=x!==t);
@@ -313,6 +318,7 @@ function show(){
   if(t==='test')renderTest();
   if(t==='reading')renderRW();
   if(t==='drive')renderDrive();
+  if(t==='timeline'&&window.renderTimeline)renderTimeline({Q,answers,esc});
 }
 addEventListener('hashchange',show);
 
