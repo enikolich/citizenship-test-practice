@@ -14,3 +14,9 @@ Questions and answers come from the official USCIS list "128 Civics Questions an
 Progress is saved in the browser. Use **Progress → Move progress to another device** to copy it between browsers.
 
 `index.html` is built from `tools/template.html` by replacing `__DATA__` with `tools/q.json`. Audio was generated with Kokoro TTS (`tools/gen.py`, `tools/gen2.py`).
+
+## Tests
+
+`npm install`, then `npm test`. The tests open the real page in a browser with stand-in audio and speech recognition, and cover every tab, answer grading (`tests/answers.spec.js`), and drive mode. GitHub runs them on every pull request, also in WebKit, the engine behind Safari. They can't check the real iPhone microphone or CarPlay.
+
+When the question 30 recordings (Speaker of the House) are redone, update `SPEAKER_RECORDED` in the page. Until it matches, the app speaks the current name itself instead of playing the old recordings.
