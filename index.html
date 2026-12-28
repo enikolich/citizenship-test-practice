@@ -119,6 +119,7 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
       <option value="local">My local answers (Washington)</option>
       <option value="star">The 20 starred questions</option>
     </select>
+    <label class="small"><input type="checkbox" id="fcShuffle" checked> Shuffle questions</label>
     <label class="small"><input type="checkbox" id="autoSpeak"> Read questions aloud</label>
   </div>
   <div class="card" id="fc"></div>
@@ -156,12 +157,13 @@ kbd{font:12px/1 ui-monospace,monospace;border:1px solid var(--line);border-radiu
   <div class="row" style="margin:14px 0">
     <select id="dSet" aria-label="Which questions to play">
       <option value="smart">Missed and due first, then new</option>
-      <option value="all">All 128 in order</option>
+      <option value="all">All 128 questions</option>
       <option value="American Government">American Government</option>
       <option value="American History">American History</option>
       <option value="Symbols and Holidays">Symbols and Holidays</option>
       <option value="local">My local answers (Washington)</option>
     </select>
+    <label class="small"><input type="checkbox" id="dShuffle" checked> Shuffle questions</label>
     <label class="small"><input type="checkbox" id="dWake" checked> Keep screen awake</label>
     <label class="small" id="dListenL"><input type="checkbox" id="dListen" checked> Listen for her answer and grade it</label>
   </div>
@@ -328,7 +330,20 @@ function countdown(){
   $('daysLbl').textContent=d>1?'days until Jan 21':d===1?'day until Jan 21':d===0?'Good luck!':'Test day has passed';
 }
 
+// ---- question order (one setting shared by flashcards and drive) ----
+let shuffleOn=true;
+try{shuffleOn=localStorage.getItem(KEY+'.order')!=='fixed'}catch(e){}
+function setShuffle(on){
+  shuffleOn=on;$('fcShuffle').checked=$('dShuffle').checked=on;
+  try{localStorage.setItem(KEY+'.order',on?'shuffle':'fixed')}catch(e){}
+  reorderDrive();
+}
+$('fcShuffle').checked=$('dShuffle').checked=shuffleOn;
+$('fcShuffle').onchange=$('dShuffle').onchange=e=>setShuffle(e.target.checked);
+
 // ---- flashcards ----
+const FC_GAP=3; // when shuffling, a card waits for this many others before it repeats, if there are enough
+let fcRecent=[];
 let fcCur=null,fcShown=false,fcQueue=[],sessionNew=0;
 function pool(){
   const f=$('filter').value;
@@ -342,14 +357,16 @@ function nextCard(){
   const p=pool(),t=now();
   const due=p.filter(q=>card(q.n)&&card(q.n).due<=t).sort((a,b)=>card(a.n).due-card(b.n).due);
   const fresh=p.filter(q=>!card(q.n));
-  let pick=null;
-  if($('filter').value==='smart'){
-    // mix: missed/due first, then new
-    pick=due.find(q=>!fcCur||q.n!==fcCur.n)||fresh[0]||null;
-  }else{
-    pick=due.find(q=>!fcCur||q.n!==fcCur.n)||fresh[0]||null;
-    if(!pick&&p.length){const r=p.filter(q=>!fcCur||q.n!==fcCur.n);pick=r[Math.random()*r.length|0]||p[0]}
-  }
+  const other=q=>!fcCur||q.n!==fcCur.n,rested=q=>other(q)&&!fcRecent.includes(q.n);
+  const any=a=>a[Math.random()*a.length|0]||null;
+  let pick;
+  if(shuffleOn){
+    // mostly missed and due, with new ones mixed in so a few missed cards don't repeat in a loop
+    const ready=due.filter(rested),smart=$('filter').value==='smart';
+    pick=(fresh.length&&Math.random()<.3?any(fresh):any(ready))||any(fresh)||(smart?null:any(p.filter(rested)))||any(due.filter(other));
+  }else pick=due.find(other)||fresh[0]||null; // missed and due first, then new
+  if(!pick&&p.length&&$('filter').value!=='smart')pick=any(p.filter(other))||p[0];
+  if(pick)fcRecent=[...fcRecent,pick.n].slice(-FC_GAP);
   fcCur=pick;fcShown=false;renderCard();
   if(pick&&$('autoSpeak').checked&&userActed)speak(pick.q);
 }
@@ -579,11 +596,19 @@ let D={list:[],i:0,mode:'q',track:null,run:0},wake=null;
 const pad=n=>String(n).padStart(3,'0');
 function driveList(){
   const f=$('dSet').value,t=now();
-  if(f==='all')return Q.map(q=>q.n);
-  if(f==='local')return Q.filter(isLocal).map(q=>q.n);
-  if(f!=='smart')return Q.filter(q=>q.sec===f).map(q=>q.n);
+  const mix=shuffleOn?shuffle:a=>a;
+  if(f==='all')return mix(Q).map(q=>q.n);
+  if(f==='local')return mix(Q.filter(isLocal)).map(q=>q.n);
+  if(f!=='smart')return mix(Q.filter(q=>q.sec===f)).map(q=>q.n);
+  // missed, then due, then new, then the rest; shuffling only mixes within each group
   const rank=q=>{const c=card(q.n);if(!c)return 2;if(c.last===0)return 0;if(c.due<=t)return 1;return 3};
-  return Q.slice().sort((a,b)=>rank(a)-rank(b)||(rank(a)===3?card(a.n).due-card(b.n).due:a.n-b.n)).map(q=>q.n);
+  return mix(Q).slice().sort((a,b)=>rank(a)-rank(b)||(shuffleOn?0:rank(a)===3?card(a.n).due-card(b.n).due:a.n-b.n)).map(q=>q.n);
+}
+// Changing the setting mid-drive keeps the current question and reorders only what is left.
+function reorderDrive(){
+  if(!D.list.length)return;
+  const done=D.list.slice(0,D.i+1),left=new Set(D.list.slice(D.i+1));
+  D.list=[...done,...driveList().filter(n=>left.has(n))];
 }
 async function keepAwake(){
   if(!$('dWake').checked||wake)return;
